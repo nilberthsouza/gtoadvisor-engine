@@ -1,0 +1,11 @@
+# M00 — Rust foundation
+- **Objective:** Buildable, testable workspace.
+- **Scope:** workspace, crate skeletons, errors, logging, serialization, seeded RNG, CI, benchmark harness.
+- **Dependencies:** Rust stable.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** reproducible build; deterministic seeds.
+- **Tests (written first):** serialization round trips, error handling, seed determinism.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

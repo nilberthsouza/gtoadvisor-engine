@@ -1,0 +1,11 @@
+# M02 — Hand evaluation
+- **Objective:** Correct hand ranking.
+- **Scope:** high card to royal flush, ties, board interaction.
+- **Dependencies:** M01.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** category counts over all 5- and 7-card hands match known totals.
+- **Tests (written first):** known rankings, ties, edge cases, property tests.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

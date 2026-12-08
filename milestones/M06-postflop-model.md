@@ -1,0 +1,11 @@
+# M06 — Postflop model
+- **Objective:** Configurable postflop tree.
+- **Scope:** flop to river, ranges, sizes, terminal utility, pot accounting.
+- **Dependencies:** M04.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** no hardcoded betting structure; consistent tree.
+- **Tests (written first):** legality, utility, pot conservation, board validity.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

@@ -1,0 +1,30 @@
+# Architecture (engine)
+
+| Crate | Responsibility | Depends on |
+|---|---|---|
+| cards | rank, suit, card, deck, combo indexing | - |
+| poker-core | positions, streets, stacks, pot, actions | cards |
+| hand-evaluator | hand strength | cards |
+| ranges | weighted combos | cards |
+| equity | exact and Monte Carlo equity | hand-evaluator, ranges |
+| betting-model | legal actions, sizing, rake | poker-core |
+| game-tree | tree construction, terminal utility | betting-model |
+| cfr | game-agnostic regret minimisation | - |
+| preflop-solver / postflop-solver | game + cfr | game-tree, cfr, equity |
+| persistence | jobs, checkpoints, results | api-contract |
+| api-contract | request/response types and validation | - |
+| engine-cli | transport | all above |
+
+Dependencies point downwards only. Crates are created when their milestone starts. Tests live in
+each crate's `tests/`; cross-crate tests go in a dedicated `integration-tests` crate (a root
+`tests/` folder is ignored by a virtual Cargo workspace).
+
+## Jobs
+Lifecycle: CREATED, VALIDATING, QUEUED, RUNNING, PAUSED, CHECKPOINTED, COMPLETED, CANCELLED,
+FAILED. A job owns a directory (request, state, checkpoints, results) written atomically
+(temporary file then rename, with checksum). The worker process is detached, so it survives the
+frontend closing.
+
+## Determinism
+Same request, engine version, seed and thread count must give the same result. Parallel
+reductions must be order-independent or the run is single-threaded; decided with benchmarks (M08).

@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "operation": "solve",
+  "game": { "variant": "NLHE", "format": "cash", "players": 2, "effective_stack": 100, "pot": 6 },
+  "configuration": {
+    "street": "flop",
+    "board": ["As", "Kd", "7h"],
+    "iterations": 100000,
+    "batch_size": 10000,
+    "seed": 42,
+    "ranges": { "BB": { "AKs": 1, "QQ": 0.5 }, "BTN": { "AA": 1, "KQs": 1 } },
+    "bet_sizes": { "flop": [0.33, 0.75], "turn": [0.75], "river": [0.75] }
+  }
+}

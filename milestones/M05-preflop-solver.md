@@ -1,0 +1,11 @@
+# M05 — Preflop solver
+- **Objective:** First real solver.
+- **Scope:** CFR family comparison, regrets, average strategy, checkpoints, exploitability.
+- **Dependencies:** M03, M04.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** toy games reach known solutions; exploitability reported.
+- **Tests (written first):** Kuhn/Leduc, regret update, normalisation, benchmarks.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

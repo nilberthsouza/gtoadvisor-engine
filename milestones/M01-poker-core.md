@@ -1,0 +1,11 @@
+# M01 — Poker core
+- **Objective:** Fundamental poker types.
+- **Scope:** card, suit, rank, deck, hand, combo, position, street, pot, stack, player, action, betting state.
+- **Dependencies:** M00.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** illegal states rejected.
+- **Tests (written first):** card uniqueness, deck, positions, pot and stack invariants, action validation.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

@@ -1,0 +1,11 @@
+# M07 — Postflop solver
+- **Objective:** Postflop solving pipeline.
+- **Scope:** traversal, information sets, CFR variants, checkpoints, partial results, cancellation.
+- **Dependencies:** M05, M06.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** small games verified independently.
+- **Tests (written first):** normalisation, regrets, exploitability, convergence, memory.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

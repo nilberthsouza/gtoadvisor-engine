@@ -1,0 +1,11 @@
+# M08 — Optimization
+- **Objective:** Scale without losing correctness.
+- **Scope:** parallelism, memory layout, SIMD, indexing, abstraction, disk checkpoints.
+- **Dependencies:** validated M05 and M07.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** each optimisation justified by benchmark and keeps results.
+- **Tests (written first):** regression and benchmark suite.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

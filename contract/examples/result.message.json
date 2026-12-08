@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "type": "result",
+  "job_id": "job-001",
+  "status": "completed",
+  "solution_id": "local-solution-001",
+  "metadata": {
+    "algorithm": "illustrative",
+    "algorithm_version": "0",
+    "iterations": 100000,
+    "seed": 42,
+    "computation_time_ms": 0,
+    "convergence": { "status": "unknown" }
+  },
+  "strategies": [],
+  "warnings": ["Illustrative example; not produced by a solver."]
+}

@@ -1,0 +1,11 @@
+# M09 — Incremental simulation and recovery
+- **Objective:** Progressive, resumable solving (mandatory).
+- **Scope:** jobs, batches, snapshots, pause, resume, cancel, progress, partial browsing, recovery, history.
+- **Dependencies:** M07.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** kill and resume equals an uninterrupted run; partial never reported converged.
+- **Tests (written first):** checkpoint integrity, resume determinism, lifecycle transitions.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

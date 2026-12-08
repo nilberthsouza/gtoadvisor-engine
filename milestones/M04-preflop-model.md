@@ -1,0 +1,11 @@
+# M04 — Preflop model
+- **Objective:** Preflop betting tree.
+- **Scope:** positions, stacks, blinds, antes, rake, open/call/3-bet/4-bet/all-in.
+- **Dependencies:** M01.
+- **Technical design:** docs/ARCHITECTURE.md; detailed design written when the milestone starts.
+- **Business rules:** docs/MATHEMATICAL_MODEL.md and docs/API_CONTRACT.md.
+- **Acceptance criteria:** only legal trees; chips conserved.
+- **Tests (written first):** sequences, pot and stack transitions, terminal states.
+- **Tasks:** design; failing tests; implement per crate; benchmarks where relevant.
+- **Completion:** tests, clippy and CI green; mathematical validation appropriate to the scope.
+- **Documentation:** feature log, CLAUDE.md, affected docs.

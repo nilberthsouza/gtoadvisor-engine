@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GTOAdvisor engine request 1.x",
+  "type": "object",
+  "required": ["schema_version", "operation"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "operation": { "enum": ["capabilities", "solve", "status", "pause", "resume", "cancel"] },
+    "job_id": { "type": "string", "minLength": 1 },
+    "game": {
+      "type": "object",
+      "required": ["variant", "format", "players", "effective_stack", "pot"],
+      "properties": {
+        "variant": { "enum": ["NLHE"] },
+        "format": { "enum": ["cash", "mtt", "spin"] },
+        "players": { "type": "integer", "minimum": 2, "maximum": 9 },
+        "effective_stack": { "type": "number", "exclusiveMinimum": 0 },
+        "pot": { "type": "number", "minimum": 0 },
+        "rake": {
+          "type": "object",
+          "required": ["percent", "cap"],
+          "properties": {
+            "percent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "cap": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "required": ["street", "board", "iterations", "seed", "ranges", "bet_sizes"],
+      "properties": {
+        "street": { "enum": ["preflop", "flop", "turn", "river"] },
+        "board": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[2-9TJQKA][cdhs]$" },
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "iterations": { "type": "integer", "minimum": 1 },
+        "batch_size": { "type": "integer", "minimum": 1 },
+        "target_exploitability_percent_pot": { "type": "number", "exclusiveMinimum": 0 },
+        "seed": { "type": "integer", "minimum": 0 },
+        "ranges": {
+          "type": "object",
+          "description": "position -> combo or hand class -> weight",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "bet_sizes": {
+          "type": "object",
+          "description": "street -> sizes as fractions of pot",
+          "additionalProperties": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 } }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "operation": { "const": "solve" } } },
+      "then": { "required": ["game", "configuration"] }
+    },
+    {
+      "if": { "properties": { "operation": { "enum": ["status", "pause", "resume", "cancel"] } } },
+      "then": { "required": ["job_id"] }
+    }
+  ]
+}
