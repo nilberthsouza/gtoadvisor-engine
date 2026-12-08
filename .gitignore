@@ -6,3 +6,4 @@ target/
 !.env.example
 checkpoints/
 jobs/
+CLAUDE.md
