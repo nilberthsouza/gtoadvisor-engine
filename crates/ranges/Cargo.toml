@@ -1,0 +1,15 @@
+[package]
+name = "ranges"
+description = "Weighted ranges over the 1326 starting combos, with a text syntax"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+engine-core.workspace = true
+cards = { path = "../cards" }
+
+[lints]
+workspace = true

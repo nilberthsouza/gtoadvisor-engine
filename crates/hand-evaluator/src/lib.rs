@@ -73,7 +73,8 @@ impl fmt::Display for HandCategory {
 }
 
 /// Strength of a hand. Compare with `<`, `>` and `==`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// The default rank (0) is below every real hand; use it only as a starting value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct HandRank(u32);
 
 impl HandRank {

@@ -1,0 +1,17 @@
+[package]
+name = "equity"
+description = "Exact and Monte Carlo equity of ranges, respecting card removal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+engine-core.workspace = true
+cards = { path = "../cards" }
+ranges = { path = "../ranges" }
+hand-evaluator = { path = "../hand-evaluator" }
+
+[lints]
+workspace = true
