@@ -2,8 +2,9 @@
 
 | Crate | Responsibility | Depends on |
 |---|---|---|
-| cards | rank, suit, card, deck, combo indexing | - |
-| poker-core | positions, streets, stacks, pot, actions | cards |
+| engine-core | errors, logging, seeded RNG | - |
+| cards | rank, suit, card, deck, combo and hand-class indexing | engine-core |
+| poker-core | chips, positions, streets, pot, actions, betting state machine | cards |
 | hand-evaluator | hand strength | cards |
 | ranges | weighted combos | cards |
 | equity | exact and Monte Carlo equity | hand-evaluator, ranges |

@@ -1,0 +1,19 @@
+[package]
+name = "poker-core"
+description = "Positions, streets, chips, actions and the betting state machine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+engine-core.workspace = true
+cards = { path = "../cards" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
