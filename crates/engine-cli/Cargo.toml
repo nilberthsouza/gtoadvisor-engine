@@ -1,0 +1,23 @@
+[package]
+name = "engine-cli"
+description = "Command-line transport: one JSON request on stdin, NDJSON messages on stdout"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "engine_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "gtoadvisor-engine"
+path = "src/main.rs"
+
+[dependencies]
+engine-core.workspace = true
+api-contract.workspace = true
+
+[lints]
+workspace = true

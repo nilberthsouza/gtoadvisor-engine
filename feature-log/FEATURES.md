@@ -11,3 +11,82 @@
 - Acceptance criteria: documents exist
 - Known limitations: no Rust code; contract is unimplemented
 - Next dependency: engine M00
+
+## [2026-12-10] M00 - Rust foundation
+- Repository: gtoadvisor-engine
+- Milestone: M00
+- Status: COMPLETED
+- Description: virtual workspace; engine-core (contract error codes, stderr logging, seeded
+  xoshiro256** RNG with named streams); api-contract (version negotiation, operations,
+  capabilities and error messages); engine-cli (stdin request, NDJSON stdout, exit codes);
+  integration-tests (schema validation of examples and CLI output); CI; Criterion harness.
+- Files changed: Cargo.toml, rust-toolchain.toml, clippy.toml, crates/*, integration-tests/,
+  .github/workflows/ci.yml, docs/BENCHMARKS.md
+- Tests created: error code mapping, RNG determinism/streams/uniformity/shuffle, version parsing
+  and rejection order, request validation, message round trips, CLI exit codes, schema validation
+- Tests executed: cargo test --workspace passed (owner run, 2026-12-11), including 6 contract tests; clippy -D warnings clean
+- Acceptance criteria: reproducible build; deterministic seeds
+- Known limitations: `solve` and job operations answer UNSUPPORTED_CONFIGURATION; no golden RNG
+  vector pinned for xoshiro yet (SplitMix64 is pinned to its published value); Cargo.lock to be
+  committed (done). Schema checks are structural (serde_json) because the `jsonschema` crate pulled icu/litemap, which failed to compile on the owner's toolchain (2026-12-11).
+- Next dependency: M01 poker core
+
+## [2026-12-11] M01 - Poker core
+- Repository: gtoadvisor-engine
+- Milestone: M01
+- Status: COMPLETED
+- Description: `cards` crate (rank, suit, card ids 0..52, CardSet bitmask, Deck with seeded shuffle,
+  Combo index 0..1326, HandClass index 0..169 with parsing and serde as strings); `poker-core`
+  crate (chips with 0.001 bb resolution, positions for 2-9 players, streets, Action, BettingState
+  with blinds, min-bet/min-raise validation, uncalled-bet refund, all-in run-outs, board dealing).
+- Files changed: crates/cards/, crates/poker-core/, docs/ARCHITECTURE.md
+- Tests created: card/combo/class counts and index round trips (all 1326 and 169), parsing
+  rejection, deck uniqueness and determinism, chip conversion, position layouts, betting scenarios
+  (limp option, min raise, fold, short all-in, uncalled refund, 3-handed order, dealing rules),
+  random-play fuzz test for chip conservation, atomic rejection and termination
+- Tests executed: 20 poker-core unit tests and the 3000-hand fuzz test passed (owner run, 2026-12-11); clippy clean
+- Acceptance criteria: illegal states rejected
+- Known limitations: no hole cards or showdown (M02, M06); short all-in does not reopen betting
+  rules (everyone facing more may raise); no legal-action generator (M04); M00 not yet built
+- Next dependency: M02 hand evaluation
+
+## [2026-12-11] M02 - Hand evaluation
+- Repository: gtoadvisor-engine
+- Milestone: M02
+- Status: COMPLETED
+- Description: `hand-evaluator` crate. `evaluate` (validating) and `evaluate_valid` rank 5 to 7
+  cards into a `HandRank` (u32; higher wins, equal ties) with `HandCategory`; `evaluate_with_board`
+  for a combo plus 3 to 5 board cards. Table-free bit-mask algorithm; correctness first.
+- Files changed: crates/hand-evaluator/, docs/BENCHMARKS.md
+- Tests created: textbook hands, wheel and steel wheel, category ladder, kickers, suit
+  independence, 7-card edge cases (two trips, three pairs, quads plus trips, hidden straight
+  flush), board plays, input rejection; all 2,598,960 five-card hands by category (known counts) and
+  7,462 distinct strengths; 133,784,560 seven-card hands by category (ignored, run in release);
+  30,000 random hands against an independent naive evaluator; card-order independence
+- Tests executed: all unit, five-card count and reference tests pass; seven-card enumeration (133,784,560 hands, all categories exact) passes in 4.43 s release; clippy clean (owner runs, 2026-12-11)
+- Acceptance criteria: known counts reproduced; ties and kickers correct
+- Known limitations: no lookup-table speed-up yet (M08); one benchmark baseline still to record
+- Next dependency: M03 equity
+
+## [2026-12-11] M03 - Equity
+- Repository: gtoadvisor-engine
+- Milestone: M03
+- Status: COMPLETED
+- Description: `ranges` crate (1326 weights; text syntax with classes, `+`, dash ranges, single
+  combos and `:weight`; last token wins; canonical `to_text` that round-trips; `from_weights` for
+  the contract's `ranges` objects; card removal with `without`). `equity` crate: `equity_exact`
+  (full enumeration of combo assignments and run-outs, with a work limit, 2 to 9 players) and
+  `equity_monte_carlo` (weighted sampling, seeded RNG stream, standard error and 95% interval).
+  Equity is a share of the pot, not a strategy.
+- Files changed: crates/ranges/, crates/equity/, crates/hand-evaluator/src/lib.rs (Default for
+  HandRank), docs/BENCHMARKS.md, feature-log
+- Tests created: range parsing (counts, plus, dash, weights, rejects, round trip, dead cards);
+  equity: river decided, board plays chop, turn with 6 outs = 6/44 (hand-derived), all-aces chop,
+  three-way, weights, board removal, error cases, work limit, Monte Carlo reproducibility and
+  interval consistency, Monte Carlo vs exact (turn and AsAh vs KsKh preflop, 1,712,304 run-outs),
+  known matchups with tolerances (AA/KK ~82%, AKs/QQ ~46%, AA/random ~85%)
+- Tests executed: 10 ranges tests and 14 equity tests passed (4.25 s debug); clippy -D warnings clean (owner run, 2026-12-11). Details: docs/RANGES_AND_EQUITY.md
+- Acceptance criteria: exact and MC agree within the reported interval; known matchups reproduced
+- Known limitations: exact equity is brute force (no isomorphism or caching) and refuses large
+  jobs; Monte Carlo uses plain sampling with no variance reduction; no benchmark recorded yet
+- Next dependency: M04 preflop model

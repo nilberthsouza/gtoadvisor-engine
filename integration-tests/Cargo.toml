@@ -1,0 +1,17 @@
+[package]
+name = "integration-tests"
+description = "Cross-crate tests, including contract schema validation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+engine-core.workspace = true
+api-contract.workspace = true
+engine-cli = { path = "../crates/engine-cli" }
+serde_json.workspace = true
+
+[lints]
+workspace = true

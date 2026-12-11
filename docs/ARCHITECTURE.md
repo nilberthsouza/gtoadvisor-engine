@@ -2,11 +2,12 @@
 
 | Crate | Responsibility | Depends on |
 |---|---|---|
-| cards | rank, suit, card, deck, combo indexing | - |
-| poker-core | positions, streets, stacks, pot, actions | cards |
+| engine-core | errors, logging, seeded RNG | - |
+| cards | rank, suit, card, deck, combo and hand-class indexing | engine-core |
+| poker-core | chips, positions, streets, pot, actions, betting state machine | cards |
 | hand-evaluator | hand strength | cards |
-| ranges | weighted combos | cards |
-| equity | exact and Monte Carlo equity | hand-evaluator, ranges |
+| ranges | weighted combos, text syntax, card removal | cards |
+| equity | exact and Monte Carlo equity (see RANGES_AND_EQUITY.md) | hand-evaluator, ranges |
 | betting-model | legal actions, sizing, rake | poker-core |
 | game-tree | tree construction, terminal utility | betting-model |
 | cfr | game-agnostic regret minimisation | - |
