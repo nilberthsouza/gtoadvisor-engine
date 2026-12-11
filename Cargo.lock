@@ -39,6 +39,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "betting-model"
+version = "0.1.0"
+dependencies = [
+ "cards",
+ "engine-core",
+ "poker-core",
+]
+
+[[package]]
 name = "cards"
 version = "0.1.0"
 dependencies = [
@@ -182,6 +191,15 @@ dependencies = [
  "engine-core",
  "hand-evaluator",
  "ranges",
+]
+
+[[package]]
+name = "game-tree"
+version = "0.1.0"
+dependencies = [
+ "betting-model",
+ "engine-core",
+ "poker-core",
 ]
 
 [[package]]

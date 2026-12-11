@@ -1,0 +1,85 @@
+# Betting model and preflop tree (M04)
+
+Implemented in `betting-model` and `game-tree`, on top of `poker-core`.
+
+- `poker-core` decides what is **legal** (min bet, min raise, all-in, chip conservation).
+- `betting-model` decides which legal actions the **model offers** (sizes, caps, all-in rules,
+  open limping) and computes rake. Nothing about a betting structure is hardcoded.
+- `game-tree` builds every action sequence the configuration allows and records the chip
+  accounting at the leaves. It carries no strategy and no cards.
+
+## BettingConfig
+
+| Field | Meaning |
+|---|---|
+| `sizes` | Size options by aggression depth. Entry 0 applies when nothing has been bet or raised on the street (an open, or a bet), entry 1 when facing one (a 3-bet, a raise), and so on; the last entry covers every deeper level. Posted blinds are not aggressions. |
+| `max_aggressions` | No bets or raises once this many have been made on the street (at least 1). |
+| `always_all_in` | Offer all-in as an extra option whenever raising is possible. |
+| `all_in_stack_fraction` | A bet or raise using at least this fraction of the player's chips on the street becomes all-in (no tiny leftover stacks). `None` disables it. |
+| `allow_open_limp` | Preflop: may a player facing only the blinds call? When false they must fold or raise. The big blind's check option is unaffected. |
+
+A size is a `SizeSpec`; every one produces a "raise to" total for the street:
+
+| Spec | Raise to | Example |
+|---|---|---|
+| `PotFraction(f)` | `current_bet + f * (pot + to_call)` (a bet of `f * pot` when nothing has been bet) | `0.75` on a 6 bb pot bets 4.5 bb |
+| `Multiple(m)` | `m * current_bet` (`m * big blind` if nothing has been bet) | `2.5` preflop opens to 2.5 bb; `3.0` facing a 2.5 bb open is a 3-bet to 7.5 bb |
+| `Absolute(chips)` | that total | |
+| `AllIn` | all the player's chips | |
+
+Rules applied after computing a size: below the minimum raise it is raised to the minimum; above
+the player's chips it becomes all-in; the stack-fraction rule may turn it into all-in; equal
+results merge into one action. Output order is fixed: fold, check, call, then bets or raises by
+increasing size. A player who cannot cover the current bet may only fold or call. Every action
+offered is accepted by `BettingState::apply` (fuzz-tested).
+
+## Rake
+
+`RakeConfig { percent, cap, no_flop_no_drop }`: rake is `floor(pot * percent / 100)`, limited by
+`cap` (`None` = uncapped, `Some(0)` = no rake). With `no_flop_no_drop` a hand that ends before the
+flop pays nothing; an all-in preflop still sees a board and pays. The contract's `rake` object
+has only `percent` and `cap`, so the flag must be stated explicitly by the caller until the
+contract carries it (tracked in the issues).
+
+## Preflop tree
+
+`build_preflop_tree(&PreflopConfig)` takes stacks (in preflop acting order), blinds, ante, the
+`BettingConfig`, the `RakeConfig` and a `max_nodes` limit. Nothing is defaulted. It supports 2 to 9
+players; heads-up is the design target and larger tables hit the node limit quickly.
+
+Leaves (`TerminalKind`):
+
+| Leaf | Meaning |
+|---|---|
+| `Fold { winner }` | everyone else folded; payoff is fixed (`fold_payoffs`: winner gets pot minus rake, everyone loses their contribution) |
+| `AllInShowdown` | two or more players in, at most one with chips left to bet: the board runs out |
+| `Flop` | betting closed with two or more players who can still bet: a postflop subtree continues (M06) |
+
+Each leaf stores the pot, the rake, each player's contribution (antes included) and who is still
+in. `GameTree::check()` verifies the structure (actions lead to existing nodes, every node is
+reached once) and that contributions add up to the pot. `find(&path)` returns the node a list of
+actions reaches, which the app's trainer needs to address nodes by path.
+
+Node ids follow depth-first order with actions in the order `legal_actions` returns, so building
+the same configuration twice gives equal trees.
+
+## Validation evidence
+
+| Check | Result |
+|---|---|
+| Heads-up jam-or-fold with 2 bb stacks, counted by hand | 5 nodes (2 decisions, 3 leaves); with limping 10 nodes (4 and 6) |
+| Three-handed jam-or-fold, counted by hand | 13 nodes (6 decisions, 7 leaves) |
+| Sizes by depth, heads-up 100 bb (2.5x open, 3x, 2.2x, cap of 4 raises) | 2500, 7500, 16,500, 36,300, then fold/call only |
+| Pot-fraction raise postflop (6 bb pot, bet 3 bb) | raise to 15 bb (3 + 12) |
+| Replay of every root-to-leaf path through `BettingState` | actions, pots and contributions match the tree (3 configurations, including antes and unequal stacks) |
+| Fuzz: 1500 random configurations and hands | every offered action accepted by `apply` |
+| Fold payoffs | sum to minus the rake |
+
+Test results from the owner's runs are recorded in `feature-log/FEATURES.md`.
+
+## Known limits
+
+- Short all-ins do not reopen betting; the rules engine lets everyone facing more chips raise.
+- Only the preflop tree is built here; the postflop tree is M06 (reuses `betting-model`).
+- The preflop tree ends at the flop; leaf values against ranges come with the solver (M05).
+- Multiway trees grow quickly; use `max_nodes` and fewer sizes.

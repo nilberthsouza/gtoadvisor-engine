@@ -1,0 +1,18 @@
+[package]
+name = "betting-model"
+description = "Configurable legal-action generation (bet sizing) and rake"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+engine-core.workspace = true
+poker-core = { path = "../poker-core" }
+
+[dev-dependencies]
+cards = { path = "../cards" }
+
+[lints]
+workspace = true

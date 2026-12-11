@@ -90,3 +90,23 @@
 - Known limitations: exact equity is brute force (no isomorphism or caching) and refuses large
   jobs; Monte Carlo uses plain sampling with no variance reduction; no benchmark recorded yet
 - Next dependency: M04 preflop model
+
+## [2026-12-11] M04 - Preflop model
+- Repository: gtoadvisor-engine
+- Milestone: M04
+- Status: COMPLETED
+- Description: `betting-model` (BettingConfig with SizeSpec by aggression depth, max aggressions,
+  all-in rules, open-limp flag; `legal_actions`; `RakeConfig`) and `game-tree` (GameTree arena,
+  `build_preflop_tree`, leaves Fold / AllInShowdown / Flop with pot, rake and contributions,
+  `find(path)`, `check()`). `poker-core` gained `aggressions()`, `last_raise()` and
+  `new_preflop_with_ante`. Details: docs/BETTING_MODEL.md.
+- Files changed: crates/betting-model/, crates/game-tree/, crates/poker-core/src/state.rs, docs/
+- Tests created: size computation and clamping by hand; sizes by depth; limp rule; caps; short
+  stacks; postflop pot fractions; rake; config validation; fuzz that every offered action is
+  accepted by `apply`; trees counted by hand (5, 10 and 13 nodes); fold payoffs and rake; replay
+  of every path through the rules engine; antes; determinism; node limit and bad configs
+- Tests executed: owner ran fmt, clippy -D warnings (clean) and cargo test --workspace (all pass: betting-model 7 unit + 11 legality incl. fuzz, game-tree 10, poker-core 22 + fuzz)
+- Acceptance criteria: only legal trees; chips conserved
+- Known limitations: short all-in does not reopen betting; rake flag `no_flop_no_drop` is not in
+  the contract yet; preflop tree ends at the flop; multiway trees grow fast
+- Next dependency: M05 preflop solver (cfr, exploitability), M06 postflop model reuses betting-model

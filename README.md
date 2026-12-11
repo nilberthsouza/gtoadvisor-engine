@@ -13,7 +13,8 @@ answers `capabilities`, and the solvers start at M05 (preflop) and M07 (postflop
 | M01 Poker core | cards, poker-core | done |
 | M02 Hand evaluation | hand-evaluator | done (all 133,784,560 seven-card hands verified) |
 | M03 Equity | ranges, equity | done |
-| M04 onward | preflop model, solvers, optimisation, recovery | planned (issues #15 onward) |
+| M04 Preflop model | betting-model, game-tree | done and tested (docs/BETTING_MODEL.md) |
+| M05 onward | solvers, optimisation, recovery | planned (issues #16 onward) |
 
 ## Build and test
 

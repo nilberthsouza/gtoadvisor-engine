@@ -71,6 +71,7 @@ pub struct BettingState {
     street_start: usize,
     postflop_start: usize,
     history: Vec<(usize, Action)>,
+    aggressions: u32,
     initial_total: u64,
 }
 
@@ -82,6 +83,17 @@ impl BettingState {
     /// A hand from the first preflop action. `stacks` are in preflop acting order
     /// (see [`positions_for`]); blinds are posted automatically, short stacks going all-in.
     pub fn new_preflop(stacks: &[u64], small_blind: u64, big_blind: u64) -> Result<BettingState> {
+        BettingState::new_preflop_with_ante(stacks, small_blind, big_blind, 0)
+    }
+
+    /// Like [`BettingState::new_preflop`], with every player posting `ante` chips (or their whole
+    /// stack if shorter) into the pot as dead money before the blinds.
+    pub fn new_preflop_with_ante(
+        stacks: &[u64],
+        small_blind: u64,
+        big_blind: u64,
+        ante: u64,
+    ) -> Result<BettingState> {
         let n = stacks.len();
         let Some(positions) = positions_for(n) else {
             return err(format!("{n} players is not supported (2 to 9)"));
@@ -118,7 +130,18 @@ impl BettingState {
             street_start: 0,
             postflop_start: if n == 2 { 1 } else { n - 2 },
             history: Vec::new(),
+            aggressions: 0,
         };
+        let antes: u64 = state
+            .players
+            .iter_mut()
+            .map(|p| {
+                let paid = ante.min(p.stack);
+                p.stack -= paid;
+                paid
+            })
+            .sum();
+        state.pot_base += antes;
         state.post(sb_idx, small_blind);
         state.post(bb_idx, big_blind);
         state.current_bet = state
@@ -189,6 +212,7 @@ impl BettingState {
             street_start: 0,
             postflop_start: 0,
             history: Vec::new(),
+            aggressions: 0,
         };
         state.open_round();
         Ok(state)
@@ -227,6 +251,15 @@ impl BettingState {
     /// Big blind in chips.
     pub const fn big_blind(&self) -> u64 {
         self.big_blind
+    }
+    /// Bets and raises made on the current street (posted blinds do not count). Resets when a
+    /// new street opens.
+    pub const fn aggressions(&self) -> u32 {
+        self.aggressions
+    }
+    /// Size of the last full raise, which is also the minimum raise increment.
+    pub const fn last_raise(&self) -> u64 {
+        self.last_raise
     }
     /// Actions taken so far as `(player index, action)`.
     pub fn history(&self) -> &[(usize, Action)] {
@@ -339,6 +372,7 @@ impl BettingState {
                 }
                 self.commit_chips(i, to);
                 self.current_bet = to;
+                self.aggressions += 1;
                 if to >= self.big_blind {
                     self.last_raise = to;
                 }
@@ -369,6 +403,7 @@ impl BettingState {
                     self.last_raise = increment;
                 }
                 self.current_bet = to;
+                self.aggressions += 1;
             }
         }
         self.players[i].acted = true;
@@ -452,6 +487,7 @@ impl BettingState {
             p.acted = false;
         }
         self.current_bet = 0;
+        self.aggressions = 0;
         self.last_raise = self.big_blind;
         self.phase = match self.street.next() {
             Some(next) => Phase::AwaitingBoard(next),
@@ -539,6 +575,34 @@ mod tests {
         s.apply(Action::Call).unwrap();
         assert_eq!(s.phase(), Phase::AwaitingBoard(Street::Flop));
         assert_eq!(s.pot(), 10_000);
+    }
+
+    #[test]
+    fn aggressions_count_bets_and_raises_and_reset_each_street() {
+        let mut s = hu();
+        assert_eq!(s.aggressions(), 0, "blinds are not aggressions");
+        s.apply(Action::Raise(3000)).unwrap();
+        s.apply(Action::Raise(9000)).unwrap();
+        assert_eq!(s.aggressions(), 2);
+        s.apply(Action::Call).unwrap();
+        assert_eq!(s.aggressions(), 0, "a new street starts at zero");
+        s.deal(&cards(&["As", "Kd", "7h"])).unwrap();
+        s.apply(Action::Bet(3000)).unwrap();
+        assert_eq!(s.aggressions(), 1);
+        assert_eq!(s.last_raise(), 3000);
+    }
+
+    #[test]
+    fn antes_are_dead_money_and_chips_stay_conserved() {
+        let s = BettingState::new_preflop_with_ante(&[100_000, 100_000], 500, 1000, 100).unwrap();
+        assert_eq!(s.pot(), 200 + 1500);
+        assert_eq!(s.players()[0].stack, 100_000 - 100 - 500);
+        assert_eq!(s.to_call(), 500, "antes do not change what is owed");
+        s.check_invariants().unwrap();
+        // A stack shorter than the ante posts what it has and is all-in.
+        let short = BettingState::new_preflop_with_ante(&[50, 100_000], 500, 1000, 100).unwrap();
+        short.check_invariants().unwrap();
+        assert_eq!(short.players()[0].stack, 0);
     }
 
     #[test]
