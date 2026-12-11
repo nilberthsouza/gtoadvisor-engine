@@ -8,7 +8,7 @@ units, result, comparison source.
 
 | Date | Engine | Machine | Benchmark | Seed | Metric | Result | Source |
 |---|---|---|---|---|---|---|---|
-| (none yet) | | | | | | | |
+| 2026-12-11 | 0.1.0 | owner machine, Windows 11, release build | seven_card_category_counts (full enumeration, 133,784,560 hands) | none | wall time of the whole enumeration, including category counting | 4.43 s (about 33 ns per hand) | owner run of `cargo test -p hand-evaluator --release -- --ignored`; counts matched the published ones |
 
 ## M02 baseline (hand-evaluator)
 
