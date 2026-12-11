@@ -1,5 +1,7 @@
 //! Benchmark harness smoke test. Real results are recorded in docs/BENCHMARKS.md.
 
+#![allow(missing_docs)] // criterion_group! generates an undocumented function
+
 use criterion::{criterion_group, criterion_main, Criterion};
 use engine_core::EngineRng;
 use std::hint::black_box;

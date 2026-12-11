@@ -49,3 +49,21 @@
 - Known limitations: no hole cards or showdown (M02, M06); short all-in does not reopen betting
   rules (everyone facing more may raise); no legal-action generator (M04); M00 not yet built
 - Next dependency: M02 hand evaluation
+
+## [2026-12-11] M02 - Hand evaluation (files written, not yet built)
+- Repository: gtoadvisor-engine
+- Milestone: M02
+- Status: IN PROGRESS (code written; owner must run fmt, clippy and tests)
+- Description: `hand-evaluator` crate. `evaluate` (validating) and `evaluate_valid` rank 5 to 7
+  cards into a `HandRank` (u32; higher wins, equal ties) with `HandCategory`; `evaluate_with_board`
+  for a combo plus 3 to 5 board cards. Table-free bit-mask algorithm; correctness first.
+- Files changed: crates/hand-evaluator/, docs/BENCHMARKS.md
+- Tests created: textbook hands, wheel and steel wheel, category ladder, kickers, suit
+  independence, 7-card edge cases (two trips, three pairs, quads plus trips, hidden straight
+  flush), board plays, input rejection; all 2,598,960 five-card hands by category (known counts) and
+  7,462 distinct strengths; 133,784,560 seven-card hands by category (ignored, run in release);
+  30,000 random hands against an independent naive evaluator; card-order independence
+- Tests executed: none yet
+- Acceptance criteria: known counts reproduced; ties and kickers correct
+- Known limitations: no lookup-table speed-up yet (M08); one benchmark baseline still to record
+- Next dependency: M03 equity

@@ -4,11 +4,17 @@
 //! with serde_json, so the build needs no schema-validator crate. Full JSON Schema validation can
 //! run as a separate CI step with an external tool.
 
+// Test helpers may unwrap: a panic is the failure signal here.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
 use serde_json::Value;
 use std::path::PathBuf;
 
 fn contract_path(rel: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("contract").join(rel)
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("contract")
+        .join(rel)
 }
 
 fn load(rel: &str) -> Value {
@@ -27,11 +33,21 @@ fn enum_values(schema: &Value, path: &[&str]) -> Vec<String> {
     for key in path {
         node = &node[*key];
     }
-    node["enum"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_owned()).collect()
+    node["enum"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().to_owned())
+        .collect()
 }
 
 fn required(schema: &Value) -> Vec<String> {
-    schema["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_owned()).collect()
+    schema["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().to_owned())
+        .collect()
 }
 
 /// Check a message against the parts of message.schema.json that matter for M00.
@@ -39,9 +55,15 @@ fn check_message(schema: &Value, msg: &Value) {
     for field in required(schema) {
         assert!(msg.get(&field).is_some(), "missing {field} in {msg}");
     }
-    assert!(is_version_1x(&msg["schema_version"]), "bad version in {msg}");
+    assert!(
+        is_version_1x(&msg["schema_version"]),
+        "bad version in {msg}"
+    );
     let kinds = enum_values(schema, &["properties", "type"]);
-    assert!(kinds.contains(&msg["type"].as_str().unwrap().to_owned()), "unknown type in {msg}");
+    assert!(
+        kinds.contains(&msg["type"].as_str().unwrap().to_owned()),
+        "unknown type in {msg}"
+    );
     if msg["type"] == "error" {
         let codes = enum_values(schema, &["properties", "error", "properties", "code"]);
         let code = msg["error"]["code"].as_str().unwrap().to_owned();
@@ -81,7 +103,10 @@ fn every_error_code_is_in_the_schema() {
     let schema = load("v1/message.schema.json");
     let codes = enum_values(&schema, &["properties", "error", "properties", "code"]);
     for code in engine_core::ErrorCode::ALL {
-        assert!(codes.contains(&code.as_str().to_owned()), "{code} missing from the schema");
+        assert!(
+            codes.contains(&code.as_str().to_owned()),
+            "{code} missing from the schema"
+        );
     }
     assert_eq!(codes.len(), engine_core::ErrorCode::ALL.len());
 }
