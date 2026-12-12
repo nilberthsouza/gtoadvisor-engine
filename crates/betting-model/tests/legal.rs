@@ -279,3 +279,23 @@ fn every_offered_action_is_accepted_by_the_rules_engine() {
         "the fuzz should exercise many decisions, got {decisions}"
     );
 }
+
+#[test]
+fn no_raise_is_offered_when_a_short_all_in_did_not_reopen_betting() {
+    let cfg = hu_cfg(true);
+    let mut s = hu([100_000, 2_500]);
+    s.apply(Raise(2000)).unwrap();
+    s.apply(Raise(2500)).unwrap(); // big blind all-in for 500 more: short
+    assert_eq!(legal_actions(&s, &cfg).unwrap(), vec![Fold, Call]);
+}
+
+#[test]
+fn raises_return_once_the_short_all_ins_add_up_to_a_full_raise() {
+    let cfg = hu_cfg(true);
+    let mut s = BettingState::new_preflop(&[100_000, 2_600, 3_000], 500, 1000).unwrap();
+    s.apply(Raise(2000)).unwrap();
+    s.apply(Raise(2600)).unwrap();
+    s.apply(Raise(3000)).unwrap();
+    let actions = legal_actions(&s, &cfg).unwrap();
+    assert!(actions.iter().any(|a| matches!(a, Raise(_))), "{actions:?}");
+}

@@ -77,9 +77,18 @@ the same configuration twice gives equal trees.
 
 Test results from the owner's runs are recorded in `feature-log/FEATURES.md`.
 
+## Reopened betting
+
+A raise smaller than the last full raise (only possible all-in) does not change the minimum raise.
+A player who has already acted on the street may raise again only if the bet has grown by at
+least a full raise since their last action, counting short all-ins together (`BettingState::can_raise`).
+Otherwise they may call or fold, and `legal_actions` offers no raise. Players who have not yet
+acted can always raise. A check counts as having acted, so a short all-in bet below the minimum
+does not let a player who checked raise. Rule sets differ on that last case; this follows the
+common tournament rule.
+
 ## Known limits
 
-- Short all-ins do not reopen betting; the rules engine lets everyone facing more chips raise.
 - Only the preflop tree is built here; the postflop tree is M06 (reuses `betting-model`).
 - The preflop tree ends at the flop; leaf values against ranges come with the solver (M05).
 - Multiway trees grow quickly; use `max_nodes` and fewer sizes.

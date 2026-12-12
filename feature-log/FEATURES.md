@@ -166,3 +166,18 @@
 - Known limitations (tracked in issues 61-65): no cross-check against `cfr::Solver` on a hand-built two-class game yet;
   thresholds are guesses until first run; no limp or raise trees tested; no benchmark
 - Next dependency: `solve` in the CLI and the contract (issue 20, issue 48)
+
+## [2026-12-12] M04 - reopened betting after a short all-in (issue 49)
+- Repository: gtoadvisor-engine
+- Milestone: M04 (closes its last open issue)
+- Status: COMPLETED
+- Description: `BettingState::can_raise(i)`: a player who already acted on the street may raise
+  again only if the bet has grown by a full raise since their last action (short all-ins count
+  together); others always may. `apply` rejects a raise otherwise and `legal_actions` offers none.
+  A check counts as having acted. Documented in docs/BETTING_MODEL.md.
+- Files changed: crates/poker-core/src/state.rs, crates/betting-model/src/legal.rs, tests, docs
+- Tests created: lone short all-in closes it (preflop and postflop bet), unacted players may
+  still raise, cumulative short all-ins reopen, a call after a short all-in stays closed, a full
+  raise reopens, new street resets; legal_actions offers no raise when closed and again when reopened
+- Tests executed: owner ran fmt, clippy --workspace -D warnings and cargo test --workspace on 2026-12-12: all pass, including the existing fuzz and tree-count tests
+- Known limitations: rule sets differ on whether a checker may raise a short all-in bet

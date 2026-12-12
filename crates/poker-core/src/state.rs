@@ -73,6 +73,9 @@ pub struct BettingState {
     history: Vec<(usize, Action)>,
     aggressions: u32,
     initial_total: u64,
+    /// The current bet when each player last acted this street (0 before acting). A player who
+    /// acted may raise again only if the bet has grown by a full raise since (see `can_raise`).
+    marks: Vec<u64>,
 }
 
 fn err<T>(msg: impl Into<String>) -> Result<T> {
@@ -131,6 +134,7 @@ impl BettingState {
             postflop_start: if n == 2 { 1 } else { n - 2 },
             history: Vec::new(),
             aggressions: 0,
+            marks: vec![0; n],
         };
         let antes: u64 = state
             .players
@@ -213,6 +217,7 @@ impl BettingState {
             postflop_start: 0,
             history: Vec::new(),
             aggressions: 0,
+            marks: vec![0; players.len()],
         };
         state.open_round();
         Ok(state)
@@ -260,6 +265,18 @@ impl BettingState {
     /// Size of the last full raise, which is also the minimum raise increment.
     pub const fn last_raise(&self) -> u64 {
         self.last_raise
+    }
+    /// Whether player `i` may raise now. A player who has not acted on this street always may. One
+    /// who has acted may only if the bet has grown by at least a full raise since their last
+    /// action, counting several short all-ins together; a lone short all-in does not reopen the
+    /// betting for them (they may call or fold). Chips behind are checked separately.
+    pub fn can_raise(&self, i: usize) -> bool {
+        match (self.players.get(i), self.marks.get(i)) {
+            (Some(p), Some(mark)) => {
+                !p.acted || self.current_bet.saturating_sub(*mark) >= self.last_raise
+            }
+            _ => false,
+        }
     }
     /// Actions taken so far as `(player index, action)`.
     pub fn history(&self) -> &[(usize, Action)] {
@@ -381,6 +398,9 @@ impl BettingState {
                 if self.current_bet == 0 {
                     return err("there is no bet to raise; use bet");
                 }
+                if !self.can_raise(i) {
+                    return err("betting was not reopened: a short all-in does not allow a raise");
+                }
                 let max_to = commit + stack;
                 if to <= self.current_bet {
                     return err(format!(
@@ -407,6 +427,7 @@ impl BettingState {
             }
         }
         self.players[i].acted = true;
+        self.marks[i] = self.current_bet;
         self.history.push((i, action));
 
         let live: Vec<usize> = (0..self.players.len())
@@ -486,6 +507,7 @@ impl BettingState {
             p.street_commit = 0;
             p.acted = false;
         }
+        self.marks.fill(0);
         self.current_bet = 0;
         self.aggressions = 0;
         self.last_raise = self.big_blind;
@@ -752,5 +774,82 @@ mod tests {
         s.apply(Action::Call).unwrap();
         assert_eq!(s.phase(), Phase::Showdown);
         assert_eq!(s.pot(), 6000 + 18_000);
+    }
+
+    // ---- reopened betting after a short all-in (issue 49) ------------------------------------
+
+    #[test]
+    fn a_lone_short_all_in_does_not_reopen_betting() {
+        let mut s = BettingState::new_preflop(&[100_000, 2_500], 500, 1000).unwrap();
+        s.apply(Action::Raise(2000)).unwrap(); // full raise of 1000
+        s.apply(Action::Raise(2500)).unwrap(); // all-in, only 500 more: short
+        assert_eq!(s.last_raise(), 1000, "a short raise leaves the minimum alone");
+        assert_eq!(s.to_act(), 0);
+        assert!(!s.can_raise(0));
+        let before = s.clone();
+        assert!(s.apply(Action::Raise(5000)).is_err());
+        assert_eq!(s, before, "a rejected raise leaves the state unchanged");
+        s.apply(Action::Call).unwrap();
+        assert_eq!(s.phase(), Phase::AwaitingBoard(Street::Flop));
+        assert_eq!(s.pot(), 5000);
+    }
+
+    #[test]
+    fn a_player_who_has_not_acted_may_still_raise_over_a_short_all_in() {
+        let mut s = BettingState::new_preflop(&[100_000, 2_600, 100_000], 500, 1000).unwrap();
+        s.apply(Action::Raise(2000)).unwrap(); // button, full raise
+        s.apply(Action::Raise(2600)).unwrap(); // small blind all-in, 600 more: short
+        assert_eq!(s.to_act(), 2);
+        assert!(s.can_raise(2), "the big blind has not acted yet");
+        s.apply(Action::Raise(3600)).unwrap(); // a full raise of 1000 over 2600
+        assert_eq!(s.last_raise(), 1000);
+        assert!(s.can_raise(0), "a full raise reopens it for the button");
+    }
+
+    #[test]
+    fn short_all_ins_that_add_up_to_a_full_raise_reopen_betting() {
+        let mut s = BettingState::new_preflop(&[100_000, 2_600, 3_000], 500, 1000).unwrap();
+        s.apply(Action::Raise(2000)).unwrap(); // button, full raise
+        s.apply(Action::Raise(2600)).unwrap(); // +600, short
+        s.apply(Action::Raise(3000)).unwrap(); // +400, short: 1000 over the button's bet in all
+        assert_eq!(s.to_act(), 0);
+        assert!(s.can_raise(0), "600 + 400 is a full raise of 1000");
+    }
+
+    #[test]
+    fn a_call_after_a_short_all_in_leaves_the_button_closed() {
+        let mut s = BettingState::new_preflop(&[100_000, 2_600, 100_000], 500, 1000).unwrap();
+        s.apply(Action::Raise(2000)).unwrap();
+        s.apply(Action::Raise(2600)).unwrap(); // short
+        s.apply(Action::Call).unwrap(); // big blind just calls
+        assert_eq!(s.to_act(), 0);
+        assert!(!s.can_raise(0), "only 600 more than the button's bet");
+        assert!(s.apply(Action::Raise(5000)).is_err());
+        s.apply(Action::Call).unwrap();
+    }
+
+    #[test]
+    fn a_short_all_in_bet_does_not_reopen_betting_for_a_player_who_checked() {
+        let board = cards(&["As", "Kd", "7h"]);
+        let mut s =
+            BettingState::new_postflop(Street::Flop, &board, 2000, &[(Bb, 100_000), (Btn, 400)], 1000)
+                .unwrap();
+        s.apply(Action::Check).unwrap();
+        s.apply(Action::Bet(400)).unwrap(); // all-in below the minimum bet
+        assert_eq!(s.last_raise(), 1000);
+        assert!(!s.can_raise(0));
+        assert!(s.apply(Action::Raise(1500)).is_err());
+        s.apply(Action::Call).unwrap();
+    }
+
+    #[test]
+    fn a_new_street_resets_who_may_raise() {
+        let mut s = hu();
+        s.apply(Action::Call).unwrap();
+        s.apply(Action::Check).unwrap();
+        s.deal(&cards(&["2c", "3d", "4h"])).unwrap();
+        assert!(s.can_raise(0) && s.can_raise(1));
+        s.apply(Action::Bet(1000)).unwrap();
+        assert!(s.can_raise(0), "the other player has not acted on this street");
     }
 }
