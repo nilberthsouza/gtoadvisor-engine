@@ -13,6 +13,7 @@ use cards::NUM_CLASSES;
 use cfr::Variant;
 use engine_core::{EngineError, ErrorCode, Result};
 use game_tree::{GameTree, Node, NodeId, TerminalKind, TerminalNode};
+use std::ops::ControlFlow;
 
 const N: usize = NUM_CLASSES;
 
@@ -220,6 +221,24 @@ impl<'a> PreflopSolver<'a> {
         for _ in 0..count {
             self.iterate();
         }
+    }
+
+    /// Run up to `count` iterations, calling `hook` with the number completed so far after each
+    /// one. The hook may return `ControlFlow::Break(())` to stop early (cancellation, a time
+    /// limit, a checkpoint written elsewhere). Returns the iterations actually run.
+    pub fn run_with<F>(&mut self, count: u64, mut hook: F) -> u64
+    where
+        F: FnMut(u64) -> ControlFlow<()>,
+    {
+        let mut done = 0;
+        while done < count {
+            self.iterate();
+            done += 1;
+            if hook(self.iterations).is_break() {
+                break;
+            }
+        }
+        done
     }
 
     /// The average strategy, the one that converges.

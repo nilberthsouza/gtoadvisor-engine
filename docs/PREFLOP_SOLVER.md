@@ -1,6 +1,7 @@
 # Preflop solver (M05, issue 19) - design
 
-Status: design decided 2026-12-12 (owner delegated the decisions); slice a in progress.
+Status: design decided 2026-12-12 (owner delegated the decisions). Slices a, b and c are merged;
+the `solve` operation of the CLI (docs/API_CONTRACT.md) runs them.
 
 ## Decisions and where each risk is tracked
 | Id | Decision | Risk | Issue |

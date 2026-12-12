@@ -18,6 +18,14 @@ path = "src/main.rs"
 [dependencies]
 engine-core.workspace = true
 api-contract.workspace = true
+serde_json.workspace = true
+cards = { path = "../cards" }
+ranges = { path = "../ranges" }
+poker-core = { path = "../poker-core" }
+betting-model = { path = "../betting-model" }
+game-tree = { path = "../game-tree" }
+cfr = { path = "../cfr" }
+preflop-solver = { path = "../preflop-solver" }
 
 [lints]
 workspace = true

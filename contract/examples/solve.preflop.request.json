@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "operation": "solve",
+  "game": {
+    "variant": "NLHE",
+    "format": "cash",
+    "players": 2,
+    "effective_stack": 10,
+    "small_blind": 0.5,
+    "ante": 0
+  },
+  "configuration": {
+    "street": "preflop",
+    "board": [],
+    "iterations": 200,
+    "batch_size": 50,
+    "seed": 42,
+    "algorithm": "cfr_plus",
+    "equity_samples": 50,
+    "target_exploitability_percent_pot": 5,
+    "ranges": {
+      "BTN": { "22+": 1, "A2s+": 1, "A2o+": 1, "K2s+": 1, "K2o+": 1, "Q2s+": 1, "Q2o+": 1, "J2s+": 1, "J2o+": 1, "T2s+": 1, "T2o+": 1, "92s+": 1, "92o+": 1, "82s+": 1, "82o+": 1, "72s+": 1, "72o+": 1, "62s+": 1, "62o+": 1, "52s+": 1, "52o+": 1, "42s+": 1, "42o+": 1, "32s": 1, "32o": 1 },
+      "BB": { "22+": 1, "A2s+": 1, "A2o+": 1, "K2s+": 1, "K2o+": 1, "Q2s+": 1, "Q2o+": 1, "J2s+": 1, "J2o+": 1, "T2s+": 1, "T2o+": 1, "92s+": 1, "92o+": 1, "82s+": 1, "82o+": 1, "72s+": 1, "72o+": 1, "62s+": 1, "62o+": 1, "52s+": 1, "52o+": 1, "42s+": 1, "42o+": 1, "32s": 1, "32o": 1 }
+    },
+    "betting": {
+      "sizes": [["all_in"]],
+      "max_aggressions": 4,
+      "always_all_in": false,
+      "all_in_stack_fraction": null,
+      "allow_open_limp": false
+    },
+    "leaf_model": { "name": "equity_realisation", "realisation": [1, 1] }
+  }
+}

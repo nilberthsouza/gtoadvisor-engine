@@ -243,3 +243,24 @@ fn bad_ranges_are_rejected() {
     let err = PreflopSolver::new(&t, [negative, full()], m, e, Variant::CfrPlus).err();
     assert_eq!(err.map(|e| e.code), Some(ErrorCode::InvalidRequest));
 }
+
+#[test]
+fn the_hook_sees_every_iteration_and_can_stop_the_run() {
+    let t = tree();
+    let mut s = solver(&t, [full(), full()], Variant::CfrPlus);
+    let mut seen = Vec::new();
+    let ran = s.run_with(10, |n| {
+        seen.push(n);
+        if n == 3 {
+            std::ops::ControlFlow::Break(())
+        } else {
+            std::ops::ControlFlow::Continue(())
+        }
+    });
+    assert_eq!(ran, 3);
+    assert_eq!(seen, vec![1, 2, 3]);
+    assert_eq!(s.iterations(), 3);
+    // Resuming continues the same run.
+    assert_eq!(s.run_with(2, |_| std::ops::ControlFlow::Continue(())), 2);
+    assert_eq!(s.iterations(), 5);
+}

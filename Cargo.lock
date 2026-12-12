@@ -178,7 +178,15 @@ name = "engine-cli"
 version = "0.1.0"
 dependencies = [
  "api-contract",
+ "betting-model",
+ "cards",
+ "cfr",
  "engine-core",
+ "game-tree",
+ "poker-core",
+ "preflop-solver",
+ "ranges",
+ "serde_json",
 ]
 
 [[package]]
