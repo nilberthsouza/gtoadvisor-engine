@@ -2,63 +2,202 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "GTOAdvisor engine message 1.x",
   "type": "object",
-  "required": ["schema_version", "type"],
+  "required": [
+    "schema_version",
+    "type"
+  ],
   "properties": {
-    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
-    "type": { "enum": ["capabilities", "accepted", "progress", "status", "result", "error"] },
-    "job_id": { "type": "string" },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "type": {
+      "enum": [
+        "capabilities",
+        "accepted",
+        "progress",
+        "status",
+        "result",
+        "error"
+      ]
+    },
+    "job_id": {
+      "type": "string"
+    },
     "status": {
-      "enum": ["created", "validating", "queued", "running", "paused", "checkpointed", "completed", "partial", "cancelled", "failed"]
+      "enum": [
+        "created",
+        "validating",
+        "queued",
+        "running",
+        "paused",
+        "checkpointed",
+        "completed",
+        "partial",
+        "cancelled",
+        "failed"
+      ]
     },
     "progress": {
       "type": "object",
-      "required": ["iterations_done", "iterations_total"],
+      "required": [
+        "iterations_done",
+        "iterations_total"
+      ],
       "properties": {
-        "iterations_done": { "type": "integer", "minimum": 0 },
-        "iterations_total": { "type": "integer", "minimum": 1 }
+        "iterations_done": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "iterations_total": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
-    "solution_id": { "type": "string" },
+    "solution_id": {
+      "type": "string"
+    },
     "metadata": {
       "type": "object",
-      "required": ["algorithm", "algorithm_version", "iterations", "seed", "computation_time_ms", "convergence"],
+      "required": [
+        "algorithm",
+        "algorithm_version",
+        "iterations",
+        "seed",
+        "computation_time_ms",
+        "convergence"
+      ],
       "properties": {
-        "algorithm": { "type": "string" },
-        "algorithm_version": { "type": "string" },
-        "iterations": { "type": "integer", "minimum": 0 },
-        "seed": { "type": "integer", "minimum": 0 },
-        "computation_time_ms": { "type": "integer", "minimum": 0 },
+        "algorithm": {
+          "type": "string"
+        },
+        "algorithm_version": {
+          "type": "string"
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "computation_time_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
         "convergence": {
           "type": "object",
-          "required": ["status"],
+          "required": [
+            "status"
+          ],
           "properties": {
-            "status": { "enum": ["converged", "not_converged", "unknown"] },
-            "exploitability_percent_pot": { "type": "number", "minimum": 0 }
+            "status": {
+              "enum": [
+                "converged",
+                "not_converged",
+                "unknown"
+              ]
+            },
+            "exploitability_percent_pot": {
+              "type": "number",
+              "minimum": 0
+            },
+            "exploitability_bb": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "leaf_model": {
+          "type": "object"
+        },
+        "equity": {
+          "type": "object"
+        },
+        "values_bb": {
+          "type": "array",
+          "items": {
+            "type": "number"
           }
         }
       }
     },
-    "strategies": { "type": "array" },
-    "warnings": { "type": "array", "items": { "type": "string" } },
+    "strategies": {
+      "type": "array"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "error": {
       "type": "object",
-      "required": ["code", "message"],
+      "required": [
+        "code",
+        "message"
+      ],
       "properties": {
         "code": {
-          "enum": ["INVALID_REQUEST", "UNSUPPORTED_SCHEMA_VERSION", "UNSUPPORTED_CONFIGURATION", "JOB_NOT_FOUND", "CHECKPOINT_CORRUPT", "INSUFFICIENT_MEMORY", "INTERNAL"]
+          "enum": [
+            "INVALID_REQUEST",
+            "UNSUPPORTED_SCHEMA_VERSION",
+            "UNSUPPORTED_CONFIGURATION",
+            "JOB_NOT_FOUND",
+            "CHECKPOINT_CORRUPT",
+            "INSUFFICIENT_MEMORY",
+            "INTERNAL"
+          ]
         },
-        "message": { "type": "string" }
+        "message": {
+          "type": "string"
+        }
       }
     }
   },
   "allOf": [
     {
-      "if": { "properties": { "type": { "const": "result" } } },
-      "then": { "required": ["job_id", "status", "solution_id", "metadata", "strategies", "warnings"], "properties": { "status": { "enum": ["completed", "partial"] } } }
+      "if": {
+        "properties": {
+          "type": {
+            "const": "result"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "job_id",
+          "status",
+          "solution_id",
+          "metadata",
+          "strategies",
+          "warnings"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "completed",
+              "partial"
+            ]
+          }
+        }
+      }
     },
     {
-      "if": { "properties": { "type": { "const": "error" } } },
-      "then": { "required": ["error"] }
+      "if": {
+        "properties": {
+          "type": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      }
     }
   ]
 }

@@ -181,3 +181,24 @@
   raise reopens, new street resets; legal_actions offers no raise when closed and again when reopened
 - Tests executed: owner ran fmt, clippy --workspace -D warnings and cargo test --workspace on 2026-12-12: all pass, including the existing fuzz and tree-count tests
 - Known limitations: rule sets differ on whether a checker may raise a short all-in bet
+
+## [2026-12-12] M05 - contract and CLI solve for heads-up preflop (issues 20, 48)
+- Repository: gtoadvisor-engine
+- Milestone: M05
+- Status: COMPLETED (closes issues 18, 19, 20 and 48; M05 gaps remain in issues 61-65 and 68-70)
+- Description: `api-contract` types `solve` (`parse_solve`, `GameSpec`, `SolveConfiguration`,
+  `BettingSpec`, `SizeSpec`, `RakeSpec` with `no_flop_no_drop`, `LeafModelSpec`) and the result
+  (`Message` with job id, status, progress, solution id, metadata, strategies, warnings).
+  `engine-cli` runs it: accepted, progress per batch, result with per-node strategies. Schemas and
+  a preflop example updated (still draft 1.0). `PreflopSolver::run_with` adds the iteration hook
+  (cancellation and checkpoint point, issue 19). Capabilities now list solve, 2 players,
+  preflop and the algorithms. Mapping to engine types lives in engine-cli, not api-contract, so
+  dependencies keep pointing down.
+- Files changed: crates/api-contract, crates/engine-cli, crates/preflop-solver, contract/, integration-tests/, docs/
+- Tests created: contract typing (tags, no defaults, unknown fields); end to end solve (message
+  order, schema fields, strategies shape and normalisation, determinism, batch size neutral,
+  convergence status, 6 unsupported and 15 invalid cases, capabilities, the published example);
+  the hook runs every iteration and can stop
+- Tests executed: owner ran fmt, clippy --workspace -D warnings and cargo test --workspace on 2026-12-12: all pass (api-contract 14, engine-cli 4, integration solve 10, preflop-solver solve 11, cfr 17 + 10)
+- Known limitations: messages are returned together (issues 68, 69, 70); ranges
+  apply in alphabetical order; no rake, one realisation factor, 2 players

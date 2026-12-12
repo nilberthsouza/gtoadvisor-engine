@@ -1,11 +1,18 @@
 //! Contract 1.x types (`docs/API_CONTRACT.md`, `contract/v1/*.json`).
 //!
-//! M00 covers the envelope only: version negotiation, operations, `capabilities` and `error`
-//! messages. `game` and `configuration` stay untyped until the solver milestones define them.
+//! The envelope (version negotiation, operations, messages) lives here, and the typed `solve`
+//! request in [`solve`]. `Request` keeps `game` and `configuration` as raw JSON so a newer minor
+//! version with extra fields still parses; [`parse_solve`] types them on demand.
+
+mod solve;
 
 use engine_core::{EngineError, ErrorCode, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+pub use solve::{
+    parse_solve, BettingSpec, GameSpec, LeafModelSpec, RakeSpec, SizeSpec, SolveConfiguration,
+};
 
 /// Contract version this build writes.
 pub const SCHEMA_VERSION: &str = "1.0";
@@ -146,6 +153,98 @@ pub struct Capabilities {
     pub max_players: u8,
     /// RNG algorithm identifier, for reproducibility records.
     pub rng_algorithm: String,
+    /// Streets that can be solved.
+    #[serde(default)]
+    pub streets: Vec<String>,
+    /// Solver algorithms (`configuration.algorithm`).
+    #[serde(default)]
+    pub algorithms: Vec<String>,
+}
+
+/// Job states of the contract.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum JobStatus {
+    /// Created.
+    Created,
+    /// Request being validated.
+    Validating,
+    /// Waiting to run.
+    Queued,
+    /// Running.
+    Running,
+    /// Paused.
+    Paused,
+    /// Checkpoint written.
+    Checkpointed,
+    /// Finished.
+    Completed,
+    /// Stopped early with a usable partial result.
+    Partial,
+    /// Cancelled.
+    Cancelled,
+    /// Failed.
+    Failed,
+}
+
+/// Progress of a running job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Progress {
+    /// Iterations finished.
+    pub iterations_done: u64,
+    /// Iterations requested.
+    pub iterations_total: u64,
+}
+
+/// Whether a result met its convergence target. Independent of the job status.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConvergenceStatus {
+    /// The target was met.
+    Converged,
+    /// The target was not met.
+    NotConverged,
+    /// No target was requested or none can be measured.
+    Unknown,
+}
+
+/// Convergence of a result, judged by exploitability only.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Convergence {
+    /// Outcome.
+    pub status: ConvergenceStatus,
+    /// Exploitability as a percentage of the pot at the first decision.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exploitability_percent_pot: Option<f64>,
+    /// Exploitability in bb.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exploitability_bb: Option<f64>,
+}
+
+/// Reproducibility record of a result: what produced it and how far it got.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Metadata {
+    /// Algorithm name.
+    pub algorithm: String,
+    /// Version of that implementation.
+    pub algorithm_version: String,
+    /// Iterations run.
+    pub iterations: u64,
+    /// Seed used.
+    pub seed: u64,
+    /// Wall time in milliseconds.
+    pub computation_time_ms: u64,
+    /// Convergence.
+    pub convergence: Convergence,
+    /// How leaves that continue to the flop were valued.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaf_model: Option<Value>,
+    /// Equity estimation: samples per pair, seed, largest standard error.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equity: Option<Value>,
+    /// Expected payoff of each player in bb under the solved strategies, in tree order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub values_bb: Option<Vec<f64>>,
 }
 
 /// A message from the engine. Serialised as one JSON line.
@@ -162,14 +261,50 @@ pub struct Message {
     /// Present for `error`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorBody>,
+    /// Job the message is about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<String>,
+    /// Job status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<JobStatus>,
+    /// Present for `progress`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<Progress>,
+    /// Present for `result`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub solution_id: Option<String>,
+    /// Present for `result`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<Metadata>,
+    /// Present for `result`: one entry per decision node.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strategies: Option<Vec<Value>>,
+    /// Present for `result`: what a reader must not over-trust.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warnings: Option<Vec<String>>,
 }
 
 impl Message {
-    /// Capabilities of this build. Only `capabilities` works at M00.
-    pub fn capabilities(engine_version: &str, rng_algorithm: &str) -> Message {
+    /// A message of `kind` with every optional part empty.
+    pub fn new(kind: MessageKind) -> Message {
         Message {
             schema_version: SCHEMA_VERSION.to_owned(),
-            kind: MessageKind::Capabilities,
+            kind,
+            capabilities: None,
+            error: None,
+            job_id: None,
+            status: None,
+            progress: None,
+            solution_id: None,
+            metadata: None,
+            strategies: None,
+            warnings: None,
+        }
+    }
+
+    /// Capabilities of this build with nothing solvable; engines overwrite the details.
+    pub fn capabilities(engine_version: &str, rng_algorithm: &str) -> Message {
+        Message {
             capabilities: Some(Capabilities {
                 engine_version: engine_version.to_owned(),
                 supported_schema_versions: vec![SCHEMA_VERSION.to_owned()],
@@ -177,21 +312,70 @@ impl Message {
                 variants: vec![],
                 max_players: 0,
                 rng_algorithm: rng_algorithm.to_owned(),
+                streets: vec![],
+                algorithms: vec![],
             }),
-            error: None,
+            ..Message::new(MessageKind::Capabilities)
+        }
+    }
+
+    /// A `capabilities` message with the given description.
+    pub fn with_capabilities(capabilities: Capabilities) -> Message {
+        Message {
+            capabilities: Some(capabilities),
+            ..Message::new(MessageKind::Capabilities)
+        }
+    }
+
+    /// An `accepted` message: the job exists.
+    pub fn accepted(job_id: &str) -> Message {
+        Message {
+            job_id: Some(job_id.to_owned()),
+            status: Some(JobStatus::Running),
+            ..Message::new(MessageKind::Accepted)
+        }
+    }
+
+    /// A `progress` message.
+    pub fn progress(job_id: &str, done: u64, total: u64) -> Message {
+        Message {
+            job_id: Some(job_id.to_owned()),
+            status: Some(JobStatus::Running),
+            progress: Some(Progress {
+                iterations_done: done,
+                iterations_total: total,
+            }),
+            ..Message::new(MessageKind::Progress)
+        }
+    }
+
+    /// A completed `result`.
+    pub fn result(
+        job_id: &str,
+        solution_id: &str,
+        metadata: Metadata,
+        strategies: Vec<Value>,
+        warnings: Vec<String>,
+    ) -> Message {
+        Message {
+            job_id: Some(job_id.to_owned()),
+            status: Some(JobStatus::Completed),
+            solution_id: Some(solution_id.to_owned()),
+            metadata: Some(metadata),
+            strategies: Some(strategies),
+            warnings: Some(warnings),
+            ..Message::new(MessageKind::Result)
         }
     }
 
     /// An `error` message.
     pub fn error(err: &EngineError) -> Message {
         Message {
-            schema_version: SCHEMA_VERSION.to_owned(),
-            kind: MessageKind::Error,
-            capabilities: None,
             error: Some(ErrorBody {
                 code: err.code,
                 message: err.message.clone(),
             }),
+            ..Message::new(MessageKind::Error)
         }
     }
 

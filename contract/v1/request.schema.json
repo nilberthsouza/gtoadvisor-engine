@@ -2,69 +2,329 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "GTOAdvisor engine request 1.x",
   "type": "object",
-  "required": ["schema_version", "operation"],
+  "required": [
+    "schema_version",
+    "operation"
+  ],
   "properties": {
-    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
-    "operation": { "enum": ["capabilities", "solve", "status", "pause", "resume", "cancel"] },
-    "job_id": { "type": "string", "minLength": 1 },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "operation": {
+      "enum": [
+        "capabilities",
+        "solve",
+        "status",
+        "pause",
+        "resume",
+        "cancel"
+      ]
+    },
+    "job_id": {
+      "type": "string",
+      "minLength": 1
+    },
     "game": {
       "type": "object",
-      "required": ["variant", "format", "players", "effective_stack", "pot"],
+      "required": [
+        "variant",
+        "format",
+        "players",
+        "effective_stack"
+      ],
       "properties": {
-        "variant": { "enum": ["NLHE"] },
-        "format": { "enum": ["cash", "mtt", "spin"] },
-        "players": { "type": "integer", "minimum": 2, "maximum": 9 },
-        "effective_stack": { "type": "number", "exclusiveMinimum": 0 },
-        "pot": { "type": "number", "minimum": 0 },
+        "variant": {
+          "enum": [
+            "NLHE"
+          ]
+        },
+        "format": {
+          "enum": [
+            "cash",
+            "mtt",
+            "spin"
+          ]
+        },
+        "players": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 9
+        },
+        "effective_stack": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pot": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Pot at the start of street, in bb. Postflop only."
+        },
         "rake": {
           "type": "object",
-          "required": ["percent", "cap"],
+          "required": [
+            "percent",
+            "cap"
+          ],
           "properties": {
-            "percent": { "type": "number", "minimum": 0, "maximum": 100 },
-            "cap": { "type": "number", "minimum": 0 }
+            "percent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "cap": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Largest rake in bb; null is uncapped."
+            },
+            "no_flop_no_drop": {
+              "type": "boolean",
+              "description": "No rake on hands that end before the flop. Must be stated whenever rake is present."
+            }
           }
+        },
+        "small_blind": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Small blind in bb; the big blind is 1 bb. Required for preflop."
+        },
+        "ante": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Ante posted by every player, in bb. Required for preflop."
         }
       }
     },
     "configuration": {
       "type": "object",
-      "required": ["street", "board", "iterations", "seed", "ranges", "bet_sizes"],
+      "required": [
+        "street",
+        "iterations",
+        "seed",
+        "ranges"
+      ],
       "properties": {
-        "street": { "enum": ["preflop", "flop", "turn", "river"] },
+        "street": {
+          "enum": [
+            "preflop",
+            "flop",
+            "turn",
+            "river"
+          ]
+        },
         "board": {
           "type": "array",
-          "items": { "type": "string", "pattern": "^[2-9TJQKA][cdhs]$" },
+          "items": {
+            "type": "string",
+            "pattern": "^[2-9TJQKA][cdhs]$"
+          },
           "maxItems": 5,
           "uniqueItems": true
         },
-        "iterations": { "type": "integer", "minimum": 1 },
-        "batch_size": { "type": "integer", "minimum": 1 },
-        "target_exploitability_percent_pot": { "type": "number", "exclusiveMinimum": 0 },
-        "seed": { "type": "integer", "minimum": 0 },
+        "iterations": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Iterations between progress messages; reporting only."
+        },
+        "target_exploitability_percent_pot": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
         "ranges": {
           "type": "object",
           "description": "position -> combo or hand class -> weight",
           "additionalProperties": {
             "type": "object",
-            "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           }
         },
         "bet_sizes": {
           "type": "object",
-          "description": "street -> sizes as fractions of pot",
-          "additionalProperties": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 } }
+          "description": "street -> sizes as fractions of pot. Postflop.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "algorithm": {
+          "enum": [
+            "cfr",
+            "cfr_plus",
+            "dcfr"
+          ],
+          "description": "Required for preflop."
+        },
+        "equity_samples": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Monte Carlo deals per pair of hand classes. Required for preflop."
+        },
+        "betting": {
+          "type": "object",
+          "description": "Betting structure. Required for preflop; no field has a default.",
+          "required": [
+            "sizes",
+            "max_aggressions",
+            "always_all_in",
+            "all_in_stack_fraction",
+            "allow_open_limp"
+          ],
+          "properties": {
+            "sizes": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Size options by aggression depth; the last level covers every deeper one.",
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "const": "all_in"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "pot_fraction"
+                      ],
+                      "properties": {
+                        "pot_fraction": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "multiple"
+                      ],
+                      "properties": {
+                        "multiple": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "absolute"
+                      ],
+                      "properties": {
+                        "absolute": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "max_aggressions": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "always_all_in": {
+              "type": "boolean"
+            },
+            "all_in_stack_fraction": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "allow_open_limp": {
+              "type": "boolean"
+            }
+          }
+        },
+        "leaf_model": {
+          "type": "object",
+          "description": "How hands that continue to the flop are valued. Required for preflop.",
+          "required": [
+            "name",
+            "realisation"
+          ],
+          "properties": {
+            "name": {
+              "enum": [
+                "equity_realisation"
+              ]
+            },
+            "realisation": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "description": "Per player, in tree order. Only [1, 1] is supported."
+            }
+          }
         }
       }
     }
   },
   "allOf": [
     {
-      "if": { "properties": { "operation": { "const": "solve" } } },
-      "then": { "required": ["game", "configuration"] }
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "solve"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "game",
+          "configuration"
+        ]
+      }
     },
     {
-      "if": { "properties": { "operation": { "enum": ["status", "pause", "resume", "cancel"] } } },
-      "then": { "required": ["job_id"] }
+      "if": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "status",
+              "pause",
+              "resume",
+              "cancel"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "job_id"
+        ]
+      }
     }
   ]
 }
