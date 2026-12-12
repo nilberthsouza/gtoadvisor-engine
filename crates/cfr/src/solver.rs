@@ -34,6 +34,37 @@ impl Variant {
     }
 }
 
+impl Variant {
+    /// True when regrets are floored at zero after every update (CFR+).
+    pub fn floors_regrets(self) -> bool {
+        matches!(self, Self::CfrPlus)
+    }
+
+    /// Weight of iteration `t` (1-based) in the average strategy.
+    pub fn average_weight(self, t: u64) -> f64 {
+        let t = t as f64;
+        match self {
+            Self::Cfr => 1.0,
+            Self::CfrPlus => t,
+            Self::Dcfr { gamma, .. } => t.powf(gamma),
+        }
+    }
+
+    /// Factors applied to positive and negative regrets after iteration `t`, if any (DCFR).
+    pub fn regret_discount(self, t: u64) -> Option<(f64, f64)> {
+        match self {
+            Self::Dcfr { alpha, beta, .. } => {
+                let t = t as f64;
+                Some((
+                    t.powf(alpha) / (t.powf(alpha) + 1.0),
+                    t.powf(beta) / (t.powf(beta) + 1.0),
+                ))
+            }
+            _ => None,
+        }
+    }
+}
+
 /// Probabilities proportional to the positive part of `regrets`; uniform when none is positive.
 pub fn regret_matching(regrets: &[f64]) -> Vec<f64> {
     let positive: f64 = regrets.iter().map(|r| r.max(0.0)).sum();
@@ -120,12 +151,7 @@ impl<G: Game> Solver<G> {
 
     /// Weight of this iteration's contribution to the average strategy.
     fn weight(&self) -> f64 {
-        let t = self.iterations as f64;
-        match self.variant {
-            Variant::Cfr => 1.0,
-            Variant::CfrPlus => t,
-            Variant::Dcfr { gamma, .. } => t.powf(gamma),
-        }
+        self.variant.average_weight(self.iterations)
     }
 
     fn walk(&mut self, state: &G::State, update: usize, reach_self: f64, reach_other: f64) -> f64 {
@@ -176,7 +202,7 @@ impl<G: Game> Solver<G> {
             node += p * v;
             values.push(v);
         }
-        let floor = matches!(self.variant, Variant::CfrPlus);
+        let floor = self.variant.floors_regrets();
         let regrets = self
             .regrets
             .entry(key.clone())
@@ -200,10 +226,7 @@ impl<G: Game> Solver<G> {
 
     /// DCFR scales the regrets after each iteration; the other variants do nothing here.
     fn discount(&mut self) {
-        if let Variant::Dcfr { alpha, beta, .. } = self.variant {
-            let t = self.iterations as f64;
-            let positive = t.powf(alpha) / (t.powf(alpha) + 1.0);
-            let negative = t.powf(beta) / (t.powf(beta) + 1.0);
+        if let Some((positive, negative)) = self.variant.regret_discount(self.iterations) {
             for regrets in self.regrets.values_mut() {
                 for r in regrets.iter_mut() {
                     *r *= if *r > 0.0 { positive } else { negative };
@@ -234,6 +257,17 @@ mod tests {
     fn regret_matching_sums_to_one() {
         let p = regret_matching(&[0.3, 7.1, 2.2, -4.0, 0.0]);
         assert!((p.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn variant_rules() {
+        assert!(Variant::CfrPlus.floors_regrets() && !Variant::Cfr.floors_regrets());
+        assert_eq!(Variant::Cfr.average_weight(7), 1.0);
+        assert_eq!(Variant::CfrPlus.average_weight(7), 7.0);
+        assert_eq!(Variant::dcfr().average_weight(3), 9.0);
+        assert_eq!(Variant::Cfr.regret_discount(5), None);
+        let (pos, neg) = Variant::dcfr().regret_discount(1).unwrap_or((0.0, 0.0));
+        assert_eq!((pos, neg), (0.5, 0.5));
     }
 
     #[test]

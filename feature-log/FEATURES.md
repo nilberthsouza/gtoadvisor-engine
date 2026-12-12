@@ -148,3 +148,21 @@
 - Known limitations: equity thresholds are guesses until first run; no benchmark; the full
   matrix at a useful sample count has not been timed (issue 57)
 - Next dependency: slice b, vectorised CFR on Fold and AllInShowdown leaves
+
+## [2026-12-12] M05 - preflop-solver slice b: vectorised CFR on the heads-up tree
+- Repository: gtoadvisor-engine
+- Milestone: M05
+- Status: COMPLETED (slices b and c of issue 19)
+- Description: `PreflopSolver` (CFR, CFR+, DCFR over 169 classes per node), `PreflopStrategy`,
+  `Evaluation` (values, best responses, exploitability in chips and % of pot). Fold leaves are
+  exact; showdown and Flop leaves pay `pot * equity - contribution` (equity realisation, R = 1,
+  decisions D1-D2). Rake and 3+ players are rejected. `cfr::Variant` gained `floors_regrets`,
+  `average_weight` and `regret_discount`, shared by both solvers. Covers slices b and c of issue 19.
+- Files changed: crates/preflop-solver/, crates/cfr/src/solver.rs, docs/
+- Tests created: forced fold and jam-fold EV by hand, showdown EV from the matrix, exploitability
+  falls and stays small, strong hands jam and call more, all variants converge, strategy
+  normalised, determinism, rake / 3 players / bad ranges rejected
+- Tests executed: owner ran fmt, clippy --workspace -D warnings and cargo test -p cfr -p preflop-solver on 2026-12-12: all pass
+- Known limitations (tracked in issues 61-65): no cross-check against `cfr::Solver` on a hand-built two-class game yet;
+  thresholds are guesses until first run; no limp or raise trees tested; no benchmark
+- Next dependency: `solve` in the CLI and the contract (issue 20, issue 48)

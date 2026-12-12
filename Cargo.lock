@@ -318,9 +318,13 @@ dependencies = [
 name = "preflop-solver"
 version = "0.1.0"
 dependencies = [
+ "betting-model",
  "cards",
+ "cfr",
  "engine-core",
+ "game-tree",
  "hand-evaluator",
+ "poker-core",
 ]
 
 [[package]]
