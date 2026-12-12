@@ -1,0 +1,16 @@
+[package]
+name = "preflop-solver"
+description = "Heads-up preflop solver: class matchups, equity matrix, vectorised CFR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+engine-core.workspace = true
+cards = { path = "../cards" }
+hand-evaluator = { path = "../hand-evaluator" }
+
+[lints]
+workspace = true
