@@ -11,6 +11,12 @@ publish.workspace = true
 engine-core.workspace = true
 cards = { path = "../cards" }
 hand-evaluator = { path = "../hand-evaluator" }
+cfr = { path = "../cfr" }
+game-tree = { path = "../game-tree" }
+
+[dev-dependencies]
+betting-model = { path = "../betting-model" }
+poker-core = { path = "../poker-core" }
 
 [lints]
 workspace = true
