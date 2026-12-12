@@ -17,7 +17,8 @@ fn to_chips(x: f64) -> u64 {
 /// the same amount, or sizes clamped to the minimum raise or to all-in, give one action).
 ///
 /// Sizes below the minimum raise are raised to it; sizes above the player's chips become all-in.
-/// A short all-in is offered when it is the only raise the player can make.
+/// A short all-in is offered when it is the only raise the player can make. A player whose
+/// betting was not reopened by a short all-in (`BettingState::can_raise`) is offered no raise.
 pub fn legal_actions(state: &BettingState, config: &BettingConfig) -> Result<Vec<Action>> {
     if state.phase() != Phase::Betting {
         return Err(EngineError::invalid_request("no decision is pending"));
@@ -39,7 +40,10 @@ pub fn legal_actions(state: &BettingState, config: &BettingConfig) -> Result<Vec
         }
     }
 
-    if max_to <= current_bet || state.aggressions() >= config.max_aggressions {
+    if max_to <= current_bet
+        || state.aggressions() >= config.max_aggressions
+        || !state.can_raise(state.to_act())
+    {
         return Ok(out);
     }
 
