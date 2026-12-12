@@ -783,7 +783,11 @@ mod tests {
         let mut s = BettingState::new_preflop(&[100_000, 2_500], 500, 1000).unwrap();
         s.apply(Action::Raise(2000)).unwrap(); // full raise of 1000
         s.apply(Action::Raise(2500)).unwrap(); // all-in, only 500 more: short
-        assert_eq!(s.last_raise(), 1000, "a short raise leaves the minimum alone");
+        assert_eq!(
+            s.last_raise(),
+            1000,
+            "a short raise leaves the minimum alone"
+        );
         assert_eq!(s.to_act(), 0);
         assert!(!s.can_raise(0));
         let before = s.clone();
@@ -831,9 +835,14 @@ mod tests {
     #[test]
     fn a_short_all_in_bet_does_not_reopen_betting_for_a_player_who_checked() {
         let board = cards(&["As", "Kd", "7h"]);
-        let mut s =
-            BettingState::new_postflop(Street::Flop, &board, 2000, &[(Bb, 100_000), (Btn, 400)], 1000)
-                .unwrap();
+        let mut s = BettingState::new_postflop(
+            Street::Flop,
+            &board,
+            2000,
+            &[(Bb, 100_000), (Btn, 400)],
+            1000,
+        )
+        .unwrap();
         s.apply(Action::Check).unwrap();
         s.apply(Action::Bet(400)).unwrap(); // all-in below the minimum bet
         assert_eq!(s.last_raise(), 1000);
@@ -850,6 +859,9 @@ mod tests {
         s.deal(&cards(&["2c", "3d", "4h"])).unwrap();
         assert!(s.can_raise(0) && s.can_raise(1));
         s.apply(Action::Bet(1000)).unwrap();
-        assert!(s.can_raise(0), "the other player has not acted on this street");
+        assert!(
+            s.can_raise(0),
+            "the other player has not acted on this street"
+        );
     }
 }
