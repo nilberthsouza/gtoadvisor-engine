@@ -110,3 +110,23 @@
 - Known limitations: short all-in does not reopen betting; rake flag `no_flop_no_drop` is not in
   the contract yet; preflop tree ends at the flop; multiway trees grow fast
 - Next dependency: M05 preflop solver (cfr, exploitability), M06 postflop model reuses betting-model
+
+## [2026-12-12] M05 - cfr crate, toy games, best response (slice 1)
+- Repository: gtoadvisor-engine
+- Milestone: M05
+- Status: COMPLETED (slice 1; preflop adapter and CLI solve still open)
+- Description: `cfr` crate with the `Game` trait, `Solver` (CFR, CFR+, DCFR), `Strategy`,
+  regret matching, exact `expected_value`, `best_response_value` and `exploitability`, plus the
+  Kuhn and Leduc games. Branch feat/m05-cfr. Covers issues 16, 17 and 18. Preflop adapter (issue
+  19) and `solve` in the CLI (issue 20) are not started.
+- Files changed: crates/cfr/, docs/MATHEMATICAL_MODEL.md
+- Tests created: regret matching; strategy fallbacks; Kuhn payoffs, kinds, deal, info sets;
+  Leduc legality, bet sizes, showdown, info sets; acceptance: Kuhn value -1/18 and exploitability
+  for all three variants, Kuhn equilibrium family, normalisation within 1e-6, information set
+  counts (12 and 288), determinism, best response bounds, Leduc convergence and monotone fall
+- Tests executed: owner ran fmt, clippy -p cfr -D warnings (clean) and cargo test -p cfr on 2026-12-12: 16 unit and 10 acceptance tests pass (acceptance 22 s in debug)
+- Acceptance criteria: toy games reach known solutions; exploitability reported
+- Known limitations: full traversal only (no sampling); the Leduc reference value (-0.0856) is from
+  the literature, not recomputed, and the tests only check it within 0.05; Leduc thresholds are
+  loose; no benchmark recorded
+- Next dependency: preflop adapter on the M04 tree (issue 19)
