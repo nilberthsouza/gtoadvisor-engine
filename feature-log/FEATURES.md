@@ -130,3 +130,21 @@
   the literature, not recomputed, and the tests only check it within 0.05; Leduc thresholds are
   loose; no benchmark recorded
 - Next dependency: preflop adapter on the M04 tree (issue 19)
+
+## [2026-12-12] M05 - preflop-solver slice a: class matchups and equity matrix
+- Repository: gtoadvisor-engine
+- Milestone: M05
+- Status: IN PROGRESS (written, not yet compiled or run; owner runs fmt, clippy, tests)
+- Description: `preflop-solver` crate. `Matchups` (ordered deal counts per class pair, exact card
+  removal), `pair_equity` (seeded Monte Carlo, per-pair RNG stream, standard error) and
+  `EquityMatrix` (169 x 169, complementary, deterministic). Design, decisions D1-D7 and their
+  tracking issues 53-59: docs/PREFLOP_SOLVER.md. Branch feat/m05-preflop-solver, issue 19 slice a.
+- Files changed: crates/preflop-solver/, docs/PREFLOP_SOLVER.md
+- Tests created: deal counts add up to 1326 x 1225 and are symmetric; hand-counted AA/KK/AKs
+  matchups; AA vs KK about 0.82; AKs vs QQ about 0.46; samples and standard error reported;
+  seed determinism; zero samples refused; matrix complementary and deterministic
+- Tests executed: none yet
+- Acceptance criteria: matchup counts exact; equity within Monte Carlo error of known values
+- Known limitations: equity thresholds are guesses until first run; no benchmark; the full
+  matrix at a useful sample count has not been timed (issue 57)
+- Next dependency: slice b, vectorised CFR on Fold and AllInShowdown leaves
