@@ -14,14 +14,17 @@ use cards::{texture, Card, SuitTexture};
 use cfr::Variant;
 use engine_core::rng::EngineRng;
 use engine_core::{EngineError, ErrorCode, Result};
-use game_tree::{build_postflop_tree, estimate, PostflopNode, PostflopTree, Step};
+use game_tree::estimate::{estimate_with, Estimate, Sizing};
+use game_tree::{build_postflop_tree, PostflopNode, PostflopTree, Step};
 use poker_core::{bb_to_chips, chips_to_bb, Action, CHIPS_PER_BB};
-use postflop_solver::{Limits, PostflopSolver, Stop};
+use postflop_solver::{
+    Buckets, CfrRun, CompactSolver, Limits, NodeStrategy, PostflopSolver, Report, Stop, Storage,
+};
 use serde_json::{json, Map, Value};
 use std::ops::ControlFlow;
 use std::time::Instant;
 
-const ALGORITHM_VERSION: &str = "postflop-vectorised-cfr/1";
+const ALGORITHM_VERSION: &str = "postflop-vectorised-cfr/2";
 /// Most items of one batch.
 const MAX_ITEMS: usize = 200;
 
@@ -89,6 +92,27 @@ fn starting_street(tree: &PostflopTree) -> Vec<NodeRequest> {
     out
 }
 
+/// How the values are stored and which hands share a strategy.
+pub(crate) fn sizing(configuration: &PostflopConfiguration) -> Result<Sizing> {
+    let compact = match configuration.precision.as_deref() {
+        None | Some("single") => false,
+        Some("compact") => true,
+        Some(other) => {
+            return Err(invalid(format!(
+                "unknown precision {other:?} (single or compact)"
+            )))
+        }
+    };
+    let buckets = configuration
+        .card_buckets
+        .as_ref()
+        .map_or([None; 3], |b| [b.flop, b.turn, b.river]);
+    if buckets.contains(&Some(0)) {
+        return Err(invalid("a street needs at least one bucket"));
+    }
+    Ok(Sizing { compact, buckets })
+}
+
 /// The settings of a run, checked before anything is allocated.
 struct Run {
     limits: Limits,
@@ -127,6 +151,45 @@ fn run_of(configuration: &PostflopConfiguration) -> Result<Run> {
     })
 }
 
+/// What a finished run hands back to be reported.
+struct Solved {
+    report: Report,
+    nodes: Vec<NodeStrategy>,
+    boards: Vec<u64>,
+}
+
+/// Run to the limits, adding a progress message per measurement, then read the wanted nodes.
+fn run_solver<S: Storage>(
+    mut solver: CfrRun<S>,
+    limits: Limits,
+    threads: Option<usize>,
+    wanted: &[(Vec<Step>, bool)],
+    job_id: &str,
+    messages: &mut Vec<Message>,
+) -> Result<Solved> {
+    if let Some(threads) = threads {
+        solver.set_threads(threads);
+    }
+    let report = solver.solve(limits, |done, evaluation| {
+        let mut message = Message::progress(job_id, done, limits.iterations);
+        if let Some(progress) = message.progress.as_mut() {
+            progress.exploitability_percent_pot = Some(evaluation.exploitability_pct_of_pot());
+            progress.exploitability_bb = Some(evaluation.exploitability / CHIPS_PER_BB as f64);
+        }
+        messages.push(message);
+        ControlFlow::Continue(())
+    });
+    let nodes = wanted
+        .iter()
+        .map(|(path, ev)| solver.strategy_at(path, *ev))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(Solved {
+        report,
+        nodes,
+        boards: solver.boards_per_street(),
+    })
+}
+
 /// Solve one spot. `text` identifies it: the request, plus the item for a batch.
 fn solve_spot(
     game: &PostflopGame,
@@ -137,7 +200,11 @@ fn solve_spot(
     let run = run_of(configuration)?;
     let (config, ranges) = spot(game, configuration)?;
     let tree = build_postflop_tree(&config)?;
-    let size = estimate::estimate(&tree, &ranges)?;
+    let sizing = sizing(configuration)?;
+    if configuration.threads == Some(0) {
+        return Err(invalid("threads must be at least 1"));
+    }
+    let size: Estimate = estimate_with(&tree, &ranges, &sizing)?;
     size.check_budget(configuration.memory_budget_mb.saturating_mul(1 << 20))?;
 
     let wanted = match &configuration.nodes {
@@ -163,20 +230,25 @@ fn solve_spot(
     let id = fingerprint(text);
     let job_id = format!("job-{id}");
     let mut messages = vec![Message::accepted(&job_id)];
-    let mut solver = PostflopSolver::new(tree, &ranges, run.variant)?;
-    let report = solver.solve(run.limits, |done, evaluation| {
-        let mut message = Message::progress(&job_id, done, run.limits.iterations);
-        if let Some(progress) = message.progress.as_mut() {
-            progress.exploitability_percent_pot = Some(evaluation.exploitability_pct_of_pot());
-            progress.exploitability_bb = Some(evaluation.exploitability / CHIPS_PER_BB as f64);
-        }
-        messages.push(message);
-        ControlFlow::Continue(())
-    });
+    let buckets = Buckets(sizing.buckets);
+    let asked: Vec<(Vec<Step>, bool)> = paths
+        .into_iter()
+        .zip(&wanted)
+        .map(|(steps, node)| (steps, node.ev))
+        .collect();
+    let solved = if sizing.compact {
+        let solver = CompactSolver::with_buckets(tree, &ranges, run.variant, buckets)?;
+        let threads = configuration.threads;
+        run_solver(solver, run.limits, threads, &asked, &job_id, &mut messages)?
+    } else {
+        let solver = PostflopSolver::with_buckets(tree, &ranges, run.variant, buckets)?;
+        let threads = configuration.threads;
+        run_solver(solver, run.limits, threads, &asked, &job_id, &mut messages)?
+    };
+    let report = solved.report;
 
     let mut strategies = Vec::with_capacity(wanted.len());
-    for (node, steps) in wanted.iter().zip(&paths) {
-        let here = solver.strategy_at(steps, node.ev)?;
+    for (node, here) in wanted.iter().zip(&solved.nodes) {
         let position = match here.player {
             game_tree::Side::Oop => &configuration.oop_position,
             game_tree::Side::Ip => &configuration.ip_position,
@@ -221,9 +293,26 @@ fn solve_spot(
                 .to_owned(),
         );
     }
+    if sizing.buckets.iter().any(Option::is_some) {
+        warnings.push(
+            "Card abstraction: hands of similar strength share one strategy. The exploitability \
+             is measured hand by hand against the unabstracted game."
+                .to_owned(),
+        );
+    }
+    if config.streets.iter().any(|s| s.merge_tolerance.is_some()) {
+        warnings.push(
+            "Bet size abstraction: sizes within merge_tolerance of a larger one were dropped. \
+             The exploitability is measured on the tree that was solved, not against the dropped \
+             sizes."
+                .to_owned(),
+        );
+    }
     let coverage = json!({
         "run_outs": "full",
-        "boards": solver.boards_per_street(),
+        "precision": if sizing.compact { "compact" } else { "single" },
+        "card_buckets": sizing.buckets,
+        "boards": solved.boards,
         "nodes_listed": strategies.len(),
         "decision_nodes": decisions,
     });

@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use postflop::{
-    parse_postflop, BatchSpec, BoardSet, NodeRequest, PostflopBetting, PostflopConfiguration,
-    PostflopGame, PostflopRake, PostflopRanges, PostflopStreet, Sweep,
+    parse_postflop, BatchSpec, BoardSet, CardBuckets, NodeRequest, PostflopBetting,
+    PostflopConfiguration, PostflopGame, PostflopRake, PostflopRanges, PostflopStreet, Sweep,
 };
 pub use solve::{
     parse_solve, BettingSpec, GameSpec, LeafModelSpec, RakeSpec, SizeSpec, SolveConfiguration,

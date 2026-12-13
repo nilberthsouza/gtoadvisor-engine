@@ -437,6 +437,37 @@
               }
             }
           }
+        },
+        "precision": {
+          "enum": [
+            "single",
+            "compact"
+          ],
+          "description": "Postflop storage."
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Never changes a result."
+        },
+        "card_buckets": {
+          "type": "object",
+          "description": "Postflop card abstraction.",
+          "additionalProperties": false,
+          "properties": {
+            "flop": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "turn": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "river": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       },
       "allOf": [

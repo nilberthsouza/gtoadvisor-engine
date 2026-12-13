@@ -231,7 +231,13 @@ fn dry_run(game: &PostflopGame, configuration: &PostflopConfiguration) -> Result
     }
     let (config, ranges) = spot(game, configuration)?;
     let tree = build_postflop_tree(&config)?;
-    let size = estimate::estimate(&tree, &ranges)?;
+    let sizing = crate::postflop_solve::sizing(configuration)?;
+    let size = estimate::estimate_with(&tree, &ranges, &sizing)?;
+    let compact = estimate::Sizing {
+        compact: true,
+        ..sizing
+    };
+    let compact = estimate::estimate_with(&tree, &ranges, &compact)?;
     size.check_budget(configuration.memory_budget_mb.saturating_mul(1 << 20))?;
     let form = canonical(&config, &ranges);
     let flop = texture(&config.board)?;
@@ -253,6 +259,7 @@ fn dry_run(game: &PostflopGame, configuration: &PostflopConfiguration) -> Result
         "boards_without_isomorphism": size.boards_without_isomorphism,
         "information_sets": size.information_sets,
         "memory_bytes": size.bytes,
+        "memory_bytes_compact": compact.bytes,
         "memory_bytes_without_isomorphism": size.bytes_without_isomorphism,
     }))])
 }
