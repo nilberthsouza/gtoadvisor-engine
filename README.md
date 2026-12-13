@@ -3,7 +3,7 @@
 Poker simulation and solving engine in Rust for GTOAdvisor. Independent of any frontend; talks
 JSON (docs/API_CONTRACT.md).
 
-**State:** milestones M00 to M07 are implemented and tested. The engine evaluates hands, computes
+**State:** milestones M00 to M08 are implemented and tested. The engine evaluates hands, computes
 equity and solves heads-up preflop (with a stated equity-realisation model after the flop) and
 heads-up flop, turn and river spots (docs/POSTFLOP_SOLVER.md). Jobs that can be paused and
 resumed (M09) do not exist yet.
@@ -18,7 +18,8 @@ resumed (M09) do not exist yet.
 | M05 Preflop solver | cfr, preflop-solver | done |
 | M06 Postflop model | game-tree | done |
 | M07 Postflop solver | postflop-solver | done |
-| M08 onward | optimisation, recovery | planned |
+| M08 Optimization | postflop-solver | done (disk paging deferred, issue 76) |
+| M09 Recovery | jobs, checkpoints | planned |
 
 ## Build and test
 
