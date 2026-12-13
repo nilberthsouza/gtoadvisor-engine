@@ -1,14 +1,14 @@
 //! How big a spot is before solving it.
 //!
 //! Upper bound: every combo of a range is counted on every run-out, although some are blocked by
-//! the cards dealt. Memory counts two `f64` (regret and strategy sum) per action, per combo, per
-//! run-out; the betting tree itself is negligible next to it.
+//! the cards dealt. Memory counts the solver's two `f32` (regret and strategy sum) per action, per
+//! combo, per run-out; the betting tree itself is negligible next to it.
 
 use crate::{Coverage, Isomorphism, PostflopNode, PostflopTree, Side, SpotRanges};
 use cards::Card;
 use engine_core::{EngineError, ErrorCode, Result};
 
-const BYTES_PER_ACTION: u64 = 16;
+const BYTES_PER_ACTION: u64 = 8;
 
 /// Size of a spot.
 #[derive(Debug, Clone, PartialEq, Eq)]

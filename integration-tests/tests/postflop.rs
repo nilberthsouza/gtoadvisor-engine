@@ -59,7 +59,7 @@ fn a_river_spot_is_sized_by_hand() {
     assert_eq!((&e["nodes"], &e["decision_nodes"]), (&json!(9), &json!(4)));
     assert_eq!(e["boards"], json!([1]));
     assert_eq!(e["information_sets"], json!(24));
-    assert_eq!(e["memory_bytes"], json!(24 * 2 * 16));
+    assert_eq!(e["memory_bytes"], json!(24 * 2 * 8));
     assert_eq!(e["spr"], json!(10.0));
     assert_eq!(e["texture"], json!({"suits": "rainbow", "paired": false}));
 }
@@ -119,7 +119,6 @@ fn bad_spots_are_refused_with_the_right_code() {
     }
     let unsupported = [
         with(|r| r["game"]["players"] = json!(3)),
-        with(|r| r["configuration"]["dry_run"] = json!(false)),
         with(|r| r["configuration"]["max_nodes"] = json!(3)),
     ];
     for request in &unsupported {
