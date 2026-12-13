@@ -41,7 +41,7 @@ fn required<T>(value: Option<T>, name: &str) -> Result<T> {
 }
 
 /// FNV-1a, to give a request a stable id without a hashing dependency.
-fn fingerprint(text: &str) -> String {
+pub(crate) fn fingerprint(text: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in text.bytes() {
         h ^= u64::from(b);
@@ -70,7 +70,7 @@ fn variant_of(name: &str) -> Result<Variant> {
     }
 }
 
-fn model_size(spec: &SizeSpec) -> Result<ModelSize> {
+pub(crate) fn model_size(spec: &SizeSpec) -> Result<ModelSize> {
     Ok(match *spec {
         SizeSpec::PotFraction(f) => ModelSize::PotFraction(f),
         SizeSpec::Multiple(m) => ModelSize::Multiple(m),
@@ -291,6 +291,14 @@ fn has_flop_leaf(tree: &GameTree) -> bool {
 
 /// Run a `solve` request. `raw` is the request text, used to derive the job and solution ids.
 pub fn solve(request: &Request, raw: &str) -> Result<Vec<Message>> {
+    if request
+        .configuration
+        .as_ref()
+        .and_then(|c| c.get("dry_run"))
+        .is_some()
+    {
+        return crate::postflop::dry_run(request);
+    }
     let started = Instant::now();
     let (game, config) = parse_solve(request)?;
     let plan = plan(&game, &config)?;

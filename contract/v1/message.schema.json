@@ -18,7 +18,8 @@
         "progress",
         "status",
         "result",
-        "error"
+        "error",
+        "estimate"
       ]
     },
     "job_id": {
@@ -126,6 +127,9 @@
     },
     "strategies": {
       "type": "array"
+    },
+    "estimate": {
+      "type": "object"
     },
     "warnings": {
       "type": "array",

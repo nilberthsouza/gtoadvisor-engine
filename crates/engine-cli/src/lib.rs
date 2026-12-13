@@ -1,6 +1,9 @@
 //! Request handling, separated from I/O so it can be tested in-process.
 
+mod postflop;
 mod solve;
+
+pub use postflop::preset;
 
 use api_contract::{Capabilities, Message, Operation, Request, SCHEMA_VERSION};
 use engine_core::{rng::RNG_ALGORITHM, EngineError, ErrorCode};

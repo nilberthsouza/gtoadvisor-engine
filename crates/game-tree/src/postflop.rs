@@ -58,6 +58,78 @@ pub struct StreetBetting {
     pub ip: BettingConfig,
     /// May OOP lead into the player who made the last bet or raise of the previous street?
     pub allow_donk: bool,
+    /// Drop a size that is within this fraction of the next larger one (`0.1`: closer than 10%).
+    /// `None` keeps every distinct size.
+    pub merge_tolerance: Option<f64>,
+    /// Also offer all-in when the player's stack is at most this many pots and a bet or raise is
+    /// offered at all. `None` disables the rule.
+    pub all_in_below_spr: Option<f64>,
+}
+
+impl StreetBetting {
+    fn validate(&self) -> Result<()> {
+        self.oop.validate()?;
+        self.ip.validate()?;
+        if self
+            .merge_tolerance
+            .is_some_and(|t| !(t.is_finite() && (0.0..1.0).contains(&t)))
+        {
+            return Err(EngineError::invalid_request(
+                "merge_tolerance must be in [0, 1)",
+            ));
+        }
+        if self
+            .all_in_below_spr
+            .is_some_and(|s| !(s.is_finite() && s > 0.0))
+        {
+            return Err(EngineError::invalid_request(
+                "all_in_below_spr must be positive",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Total of a bet or raise.
+fn amount(action: Action) -> Option<u64> {
+    match action {
+        Action::Bet(to) | Action::Raise(to) => Some(to),
+        _ => None,
+    }
+}
+
+/// Apply the all-in and merging rules of a street to the offered actions, whose bets or raises
+/// are in increasing order.
+fn adjust_sizes(actions: &mut Vec<Action>, state: &BettingState, betting: &StreetBetting) {
+    let player = &state.players()[state.to_act()];
+    let max_to = player.street_commit + player.stack;
+    let largest = actions.iter().rev().find_map(|&a| amount(a));
+    let short = betting
+        .all_in_below_spr
+        .is_some_and(|spr| player.stack as f64 <= spr * state.pot() as f64);
+    if short && largest.is_some_and(|to| to < max_to) {
+        actions.push(if state.current_bet() == 0 {
+            Action::Bet(max_to)
+        } else {
+            Action::Raise(max_to)
+        });
+    }
+    let Some(tolerance) = betting.merge_tolerance else {
+        return;
+    };
+    // From the largest down, so all-in and the larger of two close sizes survive.
+    let mut kept: Option<u64> = None;
+    for i in (0..actions.len()).rev() {
+        let Some(to) = amount(actions[i]) else {
+            continue;
+        };
+        match kept {
+            Some(k) if (k - to) as f64 <= tolerance * k as f64 => {
+                actions.remove(i);
+            }
+            _ => kept = Some(to),
+        }
+    }
 }
 
 /// Everything that defines a postflop tree. Nothing is defaulted.
@@ -386,6 +458,7 @@ impl Builder<'_> {
         if player == Side::Oop && !betting.allow_donk && initiative == Some(Side::Ip) {
             actions.retain(|a| !matches!(a, Action::Bet(_)));
         }
+        adjust_sizes(&mut actions, state, betting);
         let id = self.push(PostflopNode::Decision(PostflopDecision {
             player,
             street,
@@ -430,8 +503,7 @@ pub fn build_postflop_tree(config: &PostflopConfig) -> Result<PostflopTree> {
         )));
     }
     for street in &config.streets {
-        street.oop.validate()?;
-        street.ip.validate()?;
+        street.validate()?;
     }
     config.rake.validate()?;
     if config.pot == 0 {

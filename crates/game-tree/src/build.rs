@@ -44,14 +44,25 @@ impl Builder<'_> {
 
     fn terminal(&self, state: &BettingState) -> TerminalNode {
         let c = self.config;
-        let contributions: Vec<u64> = c
+        let mut contributions: Vec<u64> = c
             .stacks
             .iter()
             .zip(state.players())
             .map(|(&s, p)| s - p.stack)
             .collect();
         let live: Vec<bool> = state.players().iter().map(|p| !p.folded).collect();
-        let pot = state.pot();
+        if let Phase::Complete(winner) = state.phase() {
+            // The uncalled part of the last bet (or blind) goes back before any rake.
+            let matched = contributions
+                .iter()
+                .enumerate()
+                .filter(|&(i, _)| i != winner)
+                .map(|(_, &chips)| chips)
+                .max()
+                .unwrap_or(0);
+            contributions[winner] = contributions[winner].min(matched);
+        }
+        let pot = contributions.iter().sum();
         let (kind, saw_flop) = match state.phase() {
             Phase::Complete(winner) => (TerminalKind::Fold { winner }, false),
             _ => {

@@ -10,7 +10,11 @@
 //! depth-first, actions in the order `betting_model::legal_actions` returns them.
 
 mod build;
+pub mod estimate;
 mod postflop;
+pub mod presets;
+mod runout;
+mod spot;
 mod tree;
 
 pub use build::{build_preflop_tree, PreflopConfig};
@@ -18,4 +22,6 @@ pub use postflop::{
     build_postflop_tree, PostflopConfig, PostflopDecision, PostflopKind, PostflopNode,
     PostflopTerminal, PostflopTree, Seat, Side, Step, StreetBetting,
 };
+pub use runout::{Coverage, Deal, Deals, Isomorphism};
+pub use spot::{showdown_winner, SpotRanges};
 pub use tree::{DecisionNode, GameTree, Node, NodeId, TerminalKind, TerminalNode};

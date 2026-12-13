@@ -221,3 +221,19 @@
 - Known limitations: no suit isomorphism or run-out sampling (24), ranges (25), SPR input and pot
   presets (23), size merge tolerance and all-in SPR rule (22), canonical hash (27), presets (28),
   memory estimate (29); not exposed in the contract or CLI
+
+## [2026-12-13] M06 - postflop model completed (issues 2, 22-30, 72)
+- Repository: gtoadvisor-engine
+- Milestone: M06
+- Status: COMPLETED
+- Description: suit isomorphism and run-out coverage, spot ranges with card removal, board
+  texture, all-in by SPR and size merging, pot/stack/SPR and presets, strict dry-run request with
+  canonical form and hash, size and memory estimate, `preset` CLI command. Fixed the preflop fold
+  leaf raking uncalled chips.
+- Files changed: crates/cards, ranges, game-tree, api-contract, engine-cli; contract/;
+  integration-tests/; docs/
+- Tests created: game-tree spot, presets, properties and more postflop cases; integration postflop
+- Tests executed: cargo fmt --check, clippy --workspace -D warnings and cargo test --workspace on
+  2026-12-13: all pass
+- Known limitations: nothing is solved postflop (M07); the memory estimate is an upper bound and
+  has not been compared with a real solve; presets are fixed to button against big blind

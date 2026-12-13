@@ -4,12 +4,17 @@
 //! request in [`solve`]. `Request` keeps `game` and `configuration` as raw JSON so a newer minor
 //! version with extra fields still parses; [`parse_solve`] types them on demand.
 
+mod postflop;
 mod solve;
 
 use engine_core::{EngineError, ErrorCode, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use postflop::{
+    parse_postflop, PostflopBetting, PostflopConfiguration, PostflopGame, PostflopRake,
+    PostflopRanges, PostflopStreet,
+};
 pub use solve::{
     parse_solve, BettingSpec, GameSpec, LeafModelSpec, RakeSpec, SizeSpec, SolveConfiguration,
 };
@@ -127,6 +132,8 @@ pub enum MessageKind {
     Result,
     /// Failure.
     Error,
+    /// Size of a spot, answer to a dry run.
+    Estimate,
 }
 
 /// Body of an `error` message.
@@ -282,6 +289,9 @@ pub struct Message {
     /// Present for `result`: what a reader must not over-trust.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warnings: Option<Vec<String>>,
+    /// Present for `estimate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimate: Option<Value>,
 }
 
 impl Message {
@@ -299,6 +309,7 @@ impl Message {
             metadata: None,
             strategies: None,
             warnings: None,
+            estimate: None,
         }
     }
 
@@ -333,6 +344,14 @@ impl Message {
             job_id: Some(job_id.to_owned()),
             status: Some(JobStatus::Running),
             ..Message::new(MessageKind::Accepted)
+        }
+    }
+
+    /// An `estimate` message.
+    pub fn estimate(body: Value) -> Message {
+        Message {
+            estimate: Some(body),
+            ..Message::new(MessageKind::Estimate)
         }
     }
 

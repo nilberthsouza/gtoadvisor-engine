@@ -30,8 +30,11 @@
       "required": [
         "variant",
         "format",
-        "players",
-        "effective_stack"
+        "players"
+      ],
+      "anyOf": [
+        { "required": ["effective_stack"] },
+        { "required": ["spr"] }
       ],
       "properties": {
         "variant": {
@@ -54,6 +57,11 @@
         "effective_stack": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "spr": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Stack-to-pot ratio; postflop dry run only."
         },
         "pot": {
           "type": "number",
@@ -102,11 +110,27 @@
       "type": "object",
       "required": [
         "street",
-        "iterations",
-        "seed",
         "ranges"
       ],
+      "if": { "required": ["dry_run"] },
+      "then": {
+        "required": [
+          "board", "oop_position", "ip_position", "previous_aggressor", "streets",
+          "max_nodes", "memory_budget_mb"
+        ]
+      },
+      "else": { "required": ["iterations", "seed"] },
       "properties": {
+        "dry_run": {
+          "const": true,
+          "description": "Postflop: examine the tree without solving it. See docs/API_CONTRACT.md."
+        },
+        "oop_position": { "type": "string" },
+        "ip_position": { "type": "string" },
+        "previous_aggressor": { "enum": ["oop", "ip", null] },
+        "streets": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "object" } },
+        "max_nodes": { "type": "integer", "minimum": 1 },
+        "memory_budget_mb": { "type": "integer", "minimum": 0 },
         "street": {
           "enum": [
             "preflop",

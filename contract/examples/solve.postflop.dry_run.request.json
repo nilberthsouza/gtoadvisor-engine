@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "operation": "solve",
+  "game": {
+    "variant": "NLHE",
+    "format": "cash",
+    "players": 2,
+    "pot": 5.5,
+    "effective_stack": 97.5,
+    "rake": {
+      "percent": 5,
+      "cap": 3
+    }
+  },
+  "configuration": {
+    "dry_run": true,
+    "street": "flop",
+    "board": [
+      "As",
+      "7d",
+      "2c"
+    ],
+    "oop_position": "BB",
+    "ip_position": "BTN",
+    "previous_aggressor": "ip",
+    "streets": [
+      {
+        "oop": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.5
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "ip": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.5
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "allow_donk": false,
+        "merge_tolerance": 0.1,
+        "all_in_below_spr": 1.5
+      },
+      {
+        "oop": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.5
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "ip": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.5
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "allow_donk": false,
+        "merge_tolerance": 0.1,
+        "all_in_below_spr": 1.5
+      },
+      {
+        "oop": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.5
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "ip": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.5
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "allow_donk": false,
+        "merge_tolerance": 0.1,
+        "all_in_below_spr": 1.5
+      }
+    ],
+    "ranges": {
+      "oop": {
+        "22+": 1,
+        "A2s+": 1,
+        "KTs+": 1
+      },
+      "ip": {
+        "22+": 1,
+        "ATo+": 1,
+        "KQs": 0.5
+      }
+    },
+    "max_nodes": 500000,
+    "memory_budget_mb": 4000
+  }
+}
