@@ -87,8 +87,39 @@ acted can always raise. A check counts as having acted, so a short all-in bet be
 does not let a player who checked raise. Rule sets differ on that last case; this follows the
 common tournament rule.
 
+## Postflop tree (M06)
+
+`build_postflop_tree(&PostflopConfig)` builds a heads-up spot from the flop, turn or river. Nothing
+is defaulted: street, board, pot, big blind, the two seats (`oop` acts first, `ip` last), the
+previous aggressor, one `StreetBetting` per street up to the river, rake and `max_nodes`.
+`StreetBetting` holds a `BettingConfig` per player and `allow_donk`, so sizes and raise caps differ
+by street, player and aggression depth. `max_aggressions` is the acting player's own cap.
+
+A donk bet is OOP betting first on a street when IP made the last bet or raise of the previous
+street (`previous_aggressor` for the first street). After a checked-through street nobody holds the
+initiative, so OOP may bet.
+
+| Node | Meaning |
+|---|---|
+| `Decision` | a player acts; `edges` list each offered action |
+| `Chance` | the turn or river is dealt; one child stands for every card |
+| `Terminal` | `Fold { winner }` or `Showdown` |
+
+The betting does not depend on the card dealt, so the run-out is part of the path, not of the
+tree: `find(&[Step::Action(..), Step::Deal(card), ..])` addresses a spot and refuses cards already
+on the board. A solver still needs separate strategies per run-out. A called all-in before the
+river is a `Showdown` leaf with no further chance nodes.
+
+A leaf stores the street, the pot (starting pot plus both contributions), the rake and each
+contribution since the spot began. An uncalled bet is returned first, also on a fold, so it is not
+raked. `payoffs(winner)` gives net chips relative to the start of the spot: the winner gets the pot
+less rake, a tie halves it, everyone loses their own contribution. The starting pot is there to be
+won, so the two payoffs add up to the starting pot less rake.
+
 ## Known limits
 
-- Only the preflop tree is built here; the postflop tree is M06 (reuses `betting-model`).
+- The postflop tree is heads-up only and has no suit isomorphism, run-out sampling, size merging
+  tolerance, configuration hash or memory estimate yet (issues 22-30).
+- The preflop tree still rakes the uncalled part of a bet on fold leaves (issue 72).
 - The preflop tree ends at the flop; leaf values against ranges come with the solver (M05).
 - Multiway trees grow quickly; use `max_nodes` and fewer sizes.

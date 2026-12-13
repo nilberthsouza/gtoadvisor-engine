@@ -213,6 +213,7 @@ name = "game-tree"
 version = "0.1.0"
 dependencies = [
  "betting-model",
+ "cards",
  "engine-core",
  "poker-core",
 ]

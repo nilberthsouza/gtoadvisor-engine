@@ -202,3 +202,22 @@
 - Tests executed: owner ran fmt, clippy --workspace -D warnings and cargo test --workspace on 2026-12-12: all pass (api-contract 14, engine-cli 4, integration solve 10, preflop-solver solve 11, cfr 17 + 10)
 - Known limitations: messages are returned together (issues 68, 69, 70); ranges
   apply in alphabetical order; no rake, one realisation factor, 2 players
+
+## [2026-12-13] M06 - postflop betting tree (issues 21, 2, parts of 22, 23, 26)
+- Repository: gtoadvisor-engine
+- Milestone: M06
+- Status: PARTIAL (first M06 slice done and tested; rest of the milestone open)
+- Description: `game_tree::build_postflop_tree`: heads-up tree from flop, turn or river, built only
+  from `PostflopConfig` (sizes and raise caps per street and player, donk rule, rake). One chance
+  node per street; the dealt card is a path step (`Step::Deal`). Uncalled bets are returned before
+  rake; `payoffs` covers fold, showdown and tie.
+- Files changed: crates/game-tree (src/postflop.rs, src/lib.rs, Cargo.toml), Cargo.lock,
+  docs/BETTING_MODEL.md
+- Tests created: crates/game-tree/tests/postflop.rs (hand-counted trees, run-out addressing, all-in,
+  uncalled chips, raise cap, per player and street sizes, donk rule, payoffs, chip conservation
+  over 200 random configurations, determinism, invalid configurations)
+- Tests executed: owner ran fmt, clippy --workspace -D warnings and cargo test --workspace on
+  2026-12-13: all pass (game-tree postflop 14, preflop 10)
+- Known limitations: no suit isomorphism or run-out sampling (24), ranges (25), SPR input and pot
+  presets (23), size merge tolerance and all-in SPR rule (22), canonical hash (27), presets (28),
+  memory estimate (29); not exposed in the contract or CLI

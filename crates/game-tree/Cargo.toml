@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 engine-core.workspace = true
+cards = { path = "../cards" }
 poker-core = { path = "../poker-core" }
 betting-model = { path = "../betting-model" }
 
