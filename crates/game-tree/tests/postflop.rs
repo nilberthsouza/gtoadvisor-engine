@@ -28,6 +28,8 @@ fn half_pot() -> StreetBetting {
         oop: betting(0.5, 1),
         ip: betting(0.5, 1),
         allow_donk: true,
+        merge_tolerance: None,
+        all_in_below_spr: None,
     }
 }
 
@@ -345,4 +347,41 @@ fn invalid_configurations_are_refused() {
     c.max_nodes = 50;
     let error = build_postflop_tree(&c).unwrap_err();
     assert_eq!(error.code, ErrorCode::UnsupportedConfiguration);
+}
+
+#[test]
+fn close_sizes_merge_into_the_larger_one() {
+    let mut c = config(Street::River);
+    c.streets[0].oop.sizes = vec![vec![
+        SizeSpec::PotFraction(0.5),
+        SizeSpec::PotFraction(0.52),
+        SizeSpec::PotFraction(1.0),
+    ]];
+    let tree = build_postflop_tree(&c).unwrap();
+    assert_eq!(
+        offered(&tree, &[]),
+        vec![Check, Bet(5000), Bet(5200), Bet(10_000)]
+    );
+    c.streets[0].merge_tolerance = Some(0.1);
+    let tree = build_postflop_tree(&c).unwrap();
+    assert_eq!(offered(&tree, &[]), vec![Check, Bet(5200), Bet(10_000)]);
+}
+
+#[test]
+fn a_low_spr_adds_all_in() {
+    let mut c = config(Street::River);
+    c.oop.stack = 20_000;
+    c.ip.stack = 20_000;
+    c.streets[0].all_in_below_spr = Some(1.0);
+    // SPR 2: nothing changes.
+    let tree = build_postflop_tree(&c).unwrap();
+    assert_eq!(offered(&tree, &[]), vec![Check, Bet(5000)]);
+    c.streets[0].all_in_below_spr = Some(2.0);
+    let tree = build_postflop_tree(&c).unwrap();
+    assert_eq!(offered(&tree, &[]), vec![Check, Bet(5000), Bet(20_000)]);
+    c.streets[0].all_in_below_spr = Some(0.0);
+    assert!(build_postflop_tree(&c).is_err());
+    c.streets[0].all_in_below_spr = None;
+    c.streets[0].merge_tolerance = Some(1.0);
+    assert!(build_postflop_tree(&c).is_err());
 }
