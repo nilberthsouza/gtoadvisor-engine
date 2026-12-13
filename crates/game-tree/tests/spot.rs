@@ -105,7 +105,10 @@ fn ranges_that_cannot_meet_are_refused() {
 fn class_weights_expand_to_combos() {
     let mut weights = vec![0.0; cards::NUM_CLASSES];
     weights[12] = 0.5;
-    assert_eq!(Range::from_class_weights(&weights).unwrap(), range("AA:0.5"));
+    assert_eq!(
+        Range::from_class_weights(&weights).unwrap(),
+        range("AA:0.5")
+    );
     assert!(Range::from_class_weights(&[1.0]).is_err());
 }
 

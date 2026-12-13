@@ -142,9 +142,7 @@ impl Isomorphism {
                 rng.shuffle(&mut left);
                 left.truncate(cards);
                 left.sort_unstable();
-                left.iter()
-                    .map(|&card| Deal { card, weight: 1 })
-                    .collect()
+                left.iter().map(|&card| Deal { card, weight: 1 }).collect()
             }
         };
         let covered = deals.iter().map(|d| d.weight).sum();

@@ -57,7 +57,7 @@ impl PotType {
 /// Effective stack for a stack-to-pot ratio, rounded to the nearest chip.
 pub fn stack_for_spr(pot: u64, spr: f64) -> Result<u64> {
     let stack = (pot as f64 * spr).round();
-    if !(spr.is_finite() && spr > 0.0 && stack >= 1.0 && stack <= 1e15) {
+    if !(spr.is_finite() && spr > 0.0 && (1.0..=1e15).contains(&stack)) {
         return Err(EngineError::invalid_request(format!(
             "spr {spr} gives no usable stack for a pot of {pot} chips"
         )));
@@ -115,12 +115,14 @@ impl SizingProfile {
         use SizeSpec::{Multiple, PotFraction};
         let (bets, raises) = match self {
             SizingProfile::Small => (vec![PotFraction(0.33)], vec![Multiple(2.5)]),
-            SizingProfile::Standard => {
-                (vec![PotFraction(0.33), PotFraction(0.75)], vec![Multiple(3.0)])
-            }
-            SizingProfile::Large => {
-                (vec![PotFraction(0.75), PotFraction(1.25)], vec![Multiple(3.5)])
-            }
+            SizingProfile::Standard => (
+                vec![PotFraction(0.33), PotFraction(0.75)],
+                vec![Multiple(3.0)],
+            ),
+            SizingProfile::Large => (
+                vec![PotFraction(0.75), PotFraction(1.25)],
+                vec![Multiple(3.5)],
+            ),
             SizingProfile::Geometric => {
                 let f = PotFraction(geometric_fraction(pot, stack, streets)?);
                 (vec![f], vec![f])

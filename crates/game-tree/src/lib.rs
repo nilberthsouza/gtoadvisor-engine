@@ -10,6 +10,7 @@
 //! depth-first, actions in the order `betting_model::legal_actions` returns them.
 
 mod build;
+pub mod estimate;
 mod postflop;
 pub mod presets;
 mod runout;
