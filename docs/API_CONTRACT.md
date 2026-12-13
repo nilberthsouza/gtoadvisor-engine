@@ -43,7 +43,7 @@ No field has a default; a missing one is `INVALID_REQUEST`.
   unordered they are applied in alphabetical order, so avoid overlapping specs. A class whose
   combos have different weights is refused (`UNSUPPORTED_CONFIGURATION`).
 - Refused with `UNSUPPORTED_CONFIGURATION`: other variants and formats, more than 2 players,
-  streets after preflop, rake above zero, realisation other than `[1, 1]`.
+  rake above zero, realisation other than `[1, 1]`.
 - Messages, in order: `accepted`, one `progress` per `batch_size` iterations (reporting only),
   `result`. They are returned together once the run ends; streaming comes with jobs (M09).
   `job_id` and `solution_id` are derived from the request text, so the same request has the same ids.
@@ -77,6 +77,40 @@ solving it and answers with one `estimate` message. Example:
 
 Presets: `gtoadvisor-engine preset <small|standard|large|geometric> <srp|3bet|4bet> <depth bb>`
 prints the explicit values of a flop spot; add `variant`, `board`, `ranges` and the limits.
+
+## Postflop solve (M07, heads-up only)
+The dry run's `game` and `configuration` without `dry_run`, plus the fields below. Example:
+`contract/examples/solve.postflop.request.json`. Method and limits: `POSTFLOP_SOLVER.md`.
+
+- `iterations` and `seed` are required. `batch_size` (default: a tenth of `iterations`),
+  `target_exploitability_percent_pot` and `algorithm` (default `dcfr`) are optional. A dry run
+  accepts and ignores them.
+- `memory_budget_mb` is enforced before allocating (`INSUFFICIENT_MEMORY`).
+- `nodes`: decision nodes to report, each `{"path": [...], "ev": true|false}`. Path steps are
+  `"check"`, `"fold"`, `"call"`, `"bet:<bb>"`, `"raise:<bb>"` (total on the street) and
+  `"deal:<card>"` for a turn or river card. Without `nodes`: every decision of the starting
+  street, no `ev`. A path that does not end at a decision refuses the request before solving.
+- Messages: `accepted`; one `progress` per batch with `exploitability_percent_pot` and
+  `exploitability_bb`; `result`. As for preflop they are returned together (streaming is M09).
+- `result.strategies`: `player` (position), `path`, `board`, `actions`, `frequencies` (combo to
+  probabilities) and, when asked, `ev_bb` (combo to value of each action, never estimated).
+- `result.metadata`: `values_bb` (OOP, IP), `convergence`, and `coverage` with `run_outs`
+  (`full`), `boards` per street, `nodes_listed` and `decision_nodes`.
+- A run stopped before its iterations and target has status `partial`. Only the library exposes
+  that hook for now; cancel arrives with jobs (M09).
+
+### Batches
+`configuration.batch` takes exactly one of:
+
+- `boards`: `{"list": [[cards], ...]}` or `{"count": n, "seed": s, "suits": ..., "paired": ...}`
+  (distinct random boards of the street's length; the texture is that of the flop), with
+  `configuration.board` empty.
+- `sweep`: one of `effective_stack` (bb list), `rake_percent` (list) or `streets` (list of
+  `streets` arrays).
+
+Up to 200 items. Each has its own `accepted`, `progress` and `result` (own `solution_id` and
+convergence), all tagged `item`: `index`, `total` and `board` or `parameter` and `value`. A failed
+item yields an `error` with its `item` and the rest still run; if all fail, the request fails.
 
 ## Error codes
 `INVALID_REQUEST`, `UNSUPPORTED_SCHEMA_VERSION`, `UNSUPPORTED_CONFIGURATION`, `JOB_NOT_FOUND`,

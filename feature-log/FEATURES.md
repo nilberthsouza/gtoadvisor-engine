@@ -237,3 +237,20 @@
   2026-12-13: all pass
 - Known limitations: nothing is solved postflop (M07); the memory estimate is an upper bound and
   has not been compared with a real solve; presets are fixed to button against big blind
+
+## [2026-12-13] M07 - postflop solver (issues 1, 31-38)
+- Repository: gtoadvisor-engine
+- Milestone: M07
+- Status: COMPLETED
+- Description: vectorised CFR (cfr, cfr_plus, dcfr) over flop, turn and river spots with suit
+  isomorphism and f32 storage, exact best response, batches with a target and a stopping hook,
+  strategy and per-action value by node path, board sets and one-parameter sweeps, postflop
+  `solve` in the CLI and contract
+- Files changed: crates/postflop-solver (new), engine-cli, api-contract, game-tree; contract/;
+  integration-tests/; docs/
+- Tests created: postflop-solver analytic, independent and invariants; integration
+  postflop_solve
+- Tests executed: cargo fmt --check, clippy --workspace -D warnings and cargo test --workspace on
+  2026-12-13: all pass
+- Known limitations: single-threaded, full run-outs only, heads-up only, no checkpoints or cancel
+  (M09), memory not compressed (M08); the app side of issue 1 is not done

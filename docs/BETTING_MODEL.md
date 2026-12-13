@@ -160,6 +160,6 @@ tolerance. Stack depths offered: 40, 100 and 200 bb. A preset only expands into 
 
 ## Known limits
 
-- The postflop tree is heads-up only and is not solved yet (milestone 7).
+- The postflop tree is heads-up only; solving it is described in `POSTFLOP_SOLVER.md`.
 - The preflop tree ends at the flop; leaf values against ranges come with the solver (M05).
 - Multiway trees grow quickly; use `max_nodes` and fewer sizes.
