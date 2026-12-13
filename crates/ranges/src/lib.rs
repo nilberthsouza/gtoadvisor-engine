@@ -101,6 +101,26 @@ impl Range {
             .filter_map(|(i, &w)| Combo::from_index(i).map(|c| (c, w)))
     }
 
+    /// Every combo of a hand class at that class's weight; `weights` is indexed by class (169
+    /// entries). This is the shape of a preflop solver's strategy.
+    pub fn from_class_weights(weights: &[f64]) -> Result<Range> {
+        if weights.len() != NUM_CLASSES {
+            return Err(EngineError::invalid_request(format!(
+                "expected {NUM_CLASSES} class weights, got {}",
+                weights.len()
+            )));
+        }
+        let mut range = Range::empty();
+        for (index, &weight) in weights.iter().enumerate() {
+            if let Some(class) = HandClass::from_index(index) {
+                for combo in class.combos() {
+                    range.set(combo, weight)?;
+                }
+            }
+        }
+        Ok(range)
+    }
+
     /// A copy without the combos that use any dead card (board, other players' cards).
     pub fn without(&self, dead: CardSet) -> Range {
         let mut out = self.clone();

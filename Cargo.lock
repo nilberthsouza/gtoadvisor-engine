@@ -215,7 +215,9 @@ dependencies = [
  "betting-model",
  "cards",
  "engine-core",
+ "hand-evaluator",
  "poker-core",
+ "ranges",
 ]
 
 [[package]]

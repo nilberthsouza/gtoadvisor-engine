@@ -11,6 +11,8 @@
 
 mod build;
 mod postflop;
+mod runout;
+mod spot;
 mod tree;
 
 pub use build::{build_preflop_tree, PreflopConfig};
@@ -18,4 +20,6 @@ pub use postflop::{
     build_postflop_tree, PostflopConfig, PostflopDecision, PostflopKind, PostflopNode,
     PostflopTerminal, PostflopTree, Seat, Side, Step, StreetBetting,
 };
+pub use runout::{Coverage, Deal, Deals, Isomorphism};
+pub use spot::{showdown_winner, SpotRanges};
 pub use tree::{DecisionNode, GameTree, Node, NodeId, TerminalKind, TerminalNode};

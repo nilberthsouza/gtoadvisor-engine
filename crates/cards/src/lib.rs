@@ -7,12 +7,14 @@
 //! - combo index: for card ids `hi > lo`, `hi * (hi - 1) / 2 + lo`, `0..1326`;
 //! - hand class index: pairs `0..13`, suited `13..91`, offsuit `91..169`.
 
+mod board;
 mod card;
 mod class;
 mod combo;
 mod deck;
 mod set;
 
+pub use board::{texture, SuitTexture, Texture};
 pub use card::{Card, Rank, Suit};
 pub use class::{ClassKind, HandClass};
 pub use combo::Combo;
