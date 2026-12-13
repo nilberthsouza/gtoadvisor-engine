@@ -254,3 +254,17 @@
   2026-12-13: all pass
 - Known limitations: single-threaded, full run-outs only, heads-up only, no checkpoints or cancel
   (M09), memory not compressed (M08); the app side of issue 1 is not done
+
+## [2026-12-13] M08 - optimisation (issues 39-42, 50)
+- Repository: gtoadvisor-engine
+- Milestone: M08
+- Status: COMPLETED
+- Description: deterministic multithreading over first cards, 16-bit storage, storage only for hands
+  that fit a board, optional card buckets, declared abstractions, benchmarks and preflop tree sizes
+- Files changed: postflop-solver, game-tree (estimate), api-contract, engine-cli, contract/, docs/
+- Tests created: postflop-solver optimisation and storage; integration cases for the new options
+- Tests executed: cargo fmt --check, clippy --workspace -D warnings and cargo test --workspace on
+  2026-12-13: all pass (292 passed, 1 ignored)
+- Known limitations: a standard flop preset fits 6 GB only with card buckets; bucketing is by
+  strength only; disk paging (issue 76) waits for the M09 checkpoint format; algorithm version 2
+  (discounting moved into the pass, results differ from version 1 in the sixth digit)

@@ -88,6 +88,21 @@ pub struct PostflopStreet {
     pub all_in_below_spr: Option<f64>,
 }
 
+/// Most strategy buckets per street; an absent street is not abstracted.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CardBuckets {
+    /// On the flop.
+    #[serde(default)]
+    pub flop: Option<usize>,
+    /// On the turn.
+    #[serde(default)]
+    pub turn: Option<usize>,
+    /// On the river.
+    #[serde(default)]
+    pub river: Option<usize>,
+}
+
 /// One decision node to report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -181,6 +196,15 @@ pub struct PostflopConfiguration {
     /// `cfr`, `cfr_plus` or `dcfr`; `dcfr` when absent.
     #[serde(default)]
     pub algorithm: Option<String>,
+    /// `single` (`f32`, the default) or `compact` (16 bits, about half the memory).
+    #[serde(default)]
+    pub precision: Option<String>,
+    /// Most threads to use; all cores when absent. It never changes a result.
+    #[serde(default)]
+    pub threads: Option<usize>,
+    /// Card abstraction; every hand is kept apart when absent.
+    #[serde(default)]
+    pub card_buckets: Option<CardBuckets>,
     /// Decision nodes to report; every decision of the starting street when absent.
     #[serde(default)]
     pub nodes: Option<Vec<NodeRequest>>,

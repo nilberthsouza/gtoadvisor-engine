@@ -298,7 +298,7 @@ fn the_same_request_gives_the_same_output() {
     assert_eq!(strip(solve(&river())), strip(solve(&river())));
 }
 
-/// Values recorded from algorithm version 1. A change here means the solver's numbers changed:
+/// Values recorded from algorithm version 2. A change here means the solver's numbers changed:
 /// bump the version and record why. The tolerance only absorbs differences between platforms.
 #[test]
 fn golden_values_of_a_small_turn_spot() {
@@ -321,7 +321,7 @@ fn golden_values_of_a_small_turn_spot() {
         number(&meta["values_bb"][1]),
         number(&meta["convergence"]["exploitability_bb"]),
     ];
-    let golden = [9.972_082_702_224, 0.027_917_297_776, 0.009_980_651_240];
+    let golden = [9.972_080_681_820, 0.027_919_318_180, 0.009_978_897_623];
     for (g, expected) in got.iter().zip(golden) {
         assert!((g - expected).abs() < 1e-6, "{got:?}");
     }
@@ -334,4 +334,58 @@ fn the_contract_example_solves_and_converges() {
     let r = result(&lines);
     assert_eq!(r["metadata"]["convergence"]["status"], "converged");
     assert_eq!(r["strategies"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn abstraction_and_precision_are_declared() {
+    let request = with(|r| {
+        let c = &mut r["configuration"];
+        c["iterations"] = json!(20);
+        c["precision"] = json!("compact");
+        c["card_buckets"] = json!({"river": 2});
+        c["streets"][0]["merge_tolerance"] = json!(0.1);
+        c["threads"] = json!(2);
+    });
+    let lines = solve(&request);
+    let r = result(&lines);
+    let coverage = &r["metadata"]["coverage"];
+    assert_eq!(coverage["precision"], "compact");
+    assert_eq!(coverage["card_buckets"], json!([null, null, 2]));
+    let warnings = r["warnings"].to_string();
+    assert!(warnings.contains("Card abstraction"), "{warnings}");
+    assert!(warnings.contains("Bet size abstraction"), "{warnings}");
+
+    let code = |mutate: fn(&mut Value)| error_of(&with(mutate)).0;
+    for bad in [
+        code(|r| r["configuration"]["precision"] = json!("half")),
+        code(|r| r["configuration"]["card_buckets"] = json!({"river": 0})),
+        code(|r| r["configuration"]["threads"] = json!(0)),
+    ] {
+        assert_eq!(bad, "INVALID_REQUEST");
+    }
+}
+
+#[test]
+fn threads_do_not_change_the_messages() {
+    let run_with = |threads: u64| {
+        let mut lines = solve(&with(|r| {
+            let c = &mut r["configuration"];
+            c["street"] = json!("turn");
+            c["board"] = json!(["2c", "3d", "7h", "8s"]);
+            c["streets"] = json!([street(), street()]);
+            c["iterations"] = json!(20);
+            c["threads"] = json!(threads);
+        }));
+        for line in &mut lines {
+            // Ids are derived from the request text, which names the thread count.
+            for key in ["job_id", "solution_id"] {
+                line.as_object_mut().unwrap().remove(key);
+            }
+            if let Some(meta) = line.get_mut("metadata").and_then(Value::as_object_mut) {
+                meta.remove("computation_time_ms");
+            }
+        }
+        lines
+    };
+    assert_eq!(run_with(1), run_with(4));
 }

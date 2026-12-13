@@ -4,7 +4,8 @@
 //! stopped run still has a complete average strategy. Writing it to disk and resuming belong to
 //! the job lifecycle (milestone 9).
 
-use crate::solver::{CfrRun, Evaluation, Real};
+use crate::solver::{CfrRun, Evaluation};
+use crate::storage::Storage;
 use std::ops::ControlFlow;
 
 /// When to stop.
@@ -40,7 +41,7 @@ pub struct Report {
     pub stop: Stop,
 }
 
-impl<R: Real> CfrRun<R> {
+impl<S: Storage> CfrRun<S> {
     /// Run until a limit is reached. `hook` sees every measurement with the number of iterations
     /// behind it, and can stop the run.
     pub fn solve<F>(&mut self, limits: Limits, mut hook: F) -> Report

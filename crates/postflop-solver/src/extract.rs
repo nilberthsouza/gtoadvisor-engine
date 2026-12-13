@@ -1,6 +1,7 @@
 //! The strategy, and optionally the value of each action, at any node reached by a path.
 
-use crate::solver::{normalise, remove, times, CfrRun, Real};
+use crate::solver::{remove, times, CfrRun};
+use crate::storage::Storage;
 use cards::{Card, CardSet, Combo};
 use engine_core::{EngineError, Result};
 use game_tree::{rename, PostflopNode, PostflopTree, Side, Step};
@@ -23,28 +24,27 @@ pub struct NodeStrategy {
     pub ev: Option<Vec<(Combo, Vec<f64>)>>,
 }
 
-impl<R: Real> CfrRun<R> {
+impl<S: Storage> CfrRun<S> {
     /// Follow `path` (actions and dealt cards) and report the decision it reaches.
     pub fn strategy_at(&self, path: &[Step], with_ev: bool) -> Result<NodeStrategy> {
         let bad = |m: &str| EngineError::invalid_request(format!("path: {m}"));
         let mut id = PostflopTree::ROOT;
         let mut board = 0;
-        let mut real_board = self.tree.board().to_vec();
+        let mut real_board = self.spot.tree.board().to_vec();
         // Renames real suits into those of the representative run-out being read.
         let mut naming = [0u8, 1, 2, 3];
         // Reach of each player along the path, in the representative naming.
-        let mut reach = self.weights.clone();
+        let mut reach = self.spot.weights.clone();
         for step in path {
-            match (self.tree.node(id), step) {
+            match (self.spot.tree.node(id), step) {
                 (Some(PostflopNode::Decision(d)), Step::Action(action)) => {
                     let a =
                         d.edges.iter().position(|e| e.0 == *action).ok_or_else(|| {
                             bad("an action is not offered where the path takes it")
                         })?;
                     let p = d.player.index();
-                    let n = self.hands[p].len();
-                    let (block, here) = self.place(board, d.edges.len() * n);
-                    let sigma = normalise(&self.strategy_sum[block][id][here], n);
+                    let n = self.spot.hands[p].len();
+                    let sigma = self.average(id, board, d.edges.len(), p);
                     reach[p] = times(&reach[p], &sigma[a * n..(a + 1) * n]);
                     id = d.edges[a].1;
                 }
@@ -55,7 +55,7 @@ impl<R: Real> CfrRun<R> {
                     }
                     real_board.push(*card);
                     let wanted = rename(*card, naming);
-                    let (branch, permutation) = self.boards.list[board]
+                    let (branch, permutation) = self.spot.boards.list[board]
                         .branches
                         .iter()
                         .find_map(|b| {
@@ -67,7 +67,7 @@ impl<R: Real> CfrRun<R> {
                         .ok_or_else(|| bad("the card cannot be dealt here"))?;
                     // The reaches are symmetric, so removing the representative card is enough.
                     for (p, r) in reach.iter_mut().enumerate() {
-                        *r = remove(r, &self.hands[p], branch.card);
+                        *r = remove(r, &self.spot.hands[p], branch.card);
                     }
                     let mut inverse = [0u8; 4];
                     for (from, &to) in permutation.iter().enumerate() {
@@ -84,23 +84,22 @@ impl<R: Real> CfrRun<R> {
                 }
             }
         }
-        let Some(PostflopNode::Decision(d)) = self.tree.node(id) else {
+        let Some(PostflopNode::Decision(d)) = self.spot.tree.node(id) else {
             return Err(bad("it does not end at a decision"));
         };
         let p = d.player.index();
-        let n = self.hands[p].len();
-        let (block, here) = self.place(board, d.edges.len() * n);
-        let sigma = normalise(&self.strategy_sum[block][id][here], n);
+        let n = self.spot.hands[p].len();
+        let sigma = self.average(id, board, d.edges.len(), p);
 
         // Hand `h` in real suits plays as hand `i` in the representative ones.
         let dead = CardSet::from_cards(&real_board)?;
         let mut read = Vec::new();
-        for (h, &combo) in self.hands[p].iter().enumerate() {
+        for (h, &combo) in self.spot.hands[p].iter().enumerate() {
             if combo.conflicts_with(dead) {
                 continue;
             }
             let renamed = Combo::new(rename(combo.high(), naming), rename(combo.low(), naming))?;
-            let i = self.hands[p]
+            let i = self.spot.hands[p]
                 .binary_search_by_key(&renamed.index(), |c| c.index())
                 .map_err(|_| EngineError::internal("renamed hand is not in the range"))?;
             read.push((h, i));
@@ -109,12 +108,12 @@ impl<R: Real> CfrRun<R> {
             .iter()
             .map(|&(h, i)| {
                 let probabilities = (0..d.edges.len()).map(|a| sigma[a * n + i]).collect();
-                (self.hands[p][h], probabilities)
+                (self.spot.hands[p][h], probabilities)
             })
             .collect();
         let ev = with_ev.then(|| {
             let opponent = &reach[1 - p];
-            let compatible = self.compatible(p, opponent);
+            let compatible = self.spot.compatible(p, opponent);
             let values: Vec<Vec<f64>> = d
                 .edges
                 .iter()
@@ -124,7 +123,7 @@ impl<R: Real> CfrRun<R> {
                 .filter(|&&(_, i)| compatible[i] > 1e-12)
                 .map(|&(h, i)| {
                     let per_action = values.iter().map(|v| v[i] / compatible[i]).collect();
-                    (self.hands[p][h], per_action)
+                    (self.spot.hands[p][h], per_action)
                 })
                 .collect()
         });

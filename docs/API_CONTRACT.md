@@ -86,6 +86,11 @@ The dry run's `game` and `configuration` without `dry_run`, plus the fields belo
   `target_exploitability_percent_pot` and `algorithm` (default `dcfr`) are optional. A dry run
   accepts and ignores them.
 - `memory_budget_mb` is enforced before allocating (`INSUFFICIENT_MEMORY`).
+- `precision` (`single`, default, or `compact`), `threads` (at least 1; never changes a result)
+  and `card_buckets` (`flop`, `turn`, `river`: most buckets on that street) are optional. A dry run
+  honours `precision` and `card_buckets` in `memory_bytes` and also reports
+  `memory_bytes_compact`. Abstraction is declared in `warnings`; `coverage` adds `precision` and
+  `card_buckets`.
 - `nodes`: decision nodes to report, each `{"path": [...], "ev": true|false}`. Path steps are
   `"check"`, `"fold"`, `"call"`, `"bet:<bb>"`, `"raise:<bb>"` (total on the street) and
   `"deal:<card>"` for a turn or river card. Without `nodes`: every decision of the starting

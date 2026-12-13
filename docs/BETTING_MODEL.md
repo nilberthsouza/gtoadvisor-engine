@@ -141,8 +141,9 @@ won, so the two payoffs add up to the starting pot less rake.
 ## Size estimate
 
 `estimate::estimate(&tree, &ranges)` counts boards per street, information sets and the bytes of
-two `f64` per action, combo and board, with and without collapsing equivalent cards. It is an
-upper bound: combos blocked by a later card are still counted. `check_budget` refuses with
+two `f32` per action, hand and board, only for hands that fit the board: what the solver
+allocates. `estimate_with` takes the storage (16-bit) and card buckets; with buckets it is an
+upper bound. `bytes_without_isomorphism` is a rougher upper bound. `check_budget` refuses with
 `INSUFFICIENT_MEMORY`.
 
 ## Presets (version 1)

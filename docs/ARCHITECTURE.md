@@ -29,4 +29,5 @@ frontend closing.
 
 ## Determinism
 Same request, engine version, seed and thread count must give the same result. Parallel
-reductions must be order-independent or the run is single-threaded; decided with benchmarks (M08).
+reductions must be order-independent or the run is single-threaded. The postflop solver splits by
+first card and combines in card order, so its results do not depend on the thread count.

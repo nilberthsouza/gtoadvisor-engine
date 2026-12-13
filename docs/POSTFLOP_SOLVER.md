@@ -9,14 +9,33 @@ Crate `postflop-solver`: heads-up flop, turn and river spots on the tree of `BET
 - Every turn and river card is dealt (no sampling). Cards that differ only by a renaming of suits
   that both ranges respect are solved once; their values are permuted back.
 - River showdowns sweep both ranges in strength order, with card removal by inclusion-exclusion.
-- No randomness and one thread: the same request gives the same numbers. The seed is recorded only.
+- No randomness: the same request gives the same numbers. The seed is recorded only.
+- Threads (all cores by default, `threads` to limit): a training pass walks the starting board down
+  to every card to come, solves each first card on its own thread (each has its own storage), and
+  walks the starting board again. Results come back in card order, so the number of threads changes
+  the time and never a bit of the output. A river spot has no card to split and uses one thread.
 
 ## Memory
-Regrets and strategy sums are `f32` (8 bytes per action, combo and run-out), arithmetic is `f64`.
-`estimate` gives the exact figure before anything is allocated, and the request's
-`memory_budget_mb` is enforced. Storage is one block per turn card (starting on the flop), so a
-later version can keep blocks on disk (issue 76). Compression and lazy allocation are M08
-(issue 40).
+Arithmetic is `f64`. Storage (`precision`):
+- `single` (default): `f32`, 8 bytes per action, hand and run-out.
+- `compact`: 16 bits per value with one scale per board, about half the memory. Each value is kept
+  to within 1/65,000 of the largest on its board; convergence is slower at high iteration counts
+  (BENCHMARKS.md).
+
+Only hands that fit a board are stored. `estimate` gives the exact figure before anything is
+allocated (an upper bound with card buckets), and `memory_budget_mb` is enforced. Storage is one
+block per turn card (starting on the flop), so a later version can keep blocks on disk (issue 76).
+
+## Abstraction (optional, declared)
+- `card_buckets`: per street, the most strategy buckets. The hands of a board are ordered by their
+  share of the pot against the opponent's starting range over all cards to come, and split into
+  groups of similar size that share one strategy; equal hands stay together. Best response is still
+  computed hand by hand, so the reported exploitability is against the unabstracted game. This is a
+  simple strength bucketing: it does not separate draws from made hands of the same equity.
+- `merge_tolerance` (bet sizes): the solved tree has fewer sizes, and the exploitability is measured
+  on that tree only.
+
+A result that used either says so in `warnings` and `coverage`.
 
 ## Convergence
 Exploitability is `((br0 - v0) + (br1 - v1)) / 2` of the average strategies, from an exact best
@@ -44,6 +63,6 @@ afterwards. A combo that meets no opposing hand is left out.
 - Golden values of a turn spot (`integration-tests/tests/postflop_solve.rs`).
 
 ## Limits
-- Heads-up only, one effective stack, full run-outs only, single-threaded.
-- A flop solve with several sizes and wide ranges can need gigabytes and hours.
+- Heads-up only, one effective stack, full run-outs only.
+- A flop solve with several sizes and wide ranges needs gigabytes and hours (BENCHMARKS.md).
 - No pause, resume or checkpoints: the loop has a stopping hook, jobs are M09.
