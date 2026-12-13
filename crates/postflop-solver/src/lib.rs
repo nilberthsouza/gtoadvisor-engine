@@ -11,9 +11,12 @@
 
 mod boards;
 mod extract;
+mod parallel;
 mod run;
 mod solver;
+mod storage;
 
 pub use extract::NodeStrategy;
 pub use run::{Limits, Report, Stop};
-pub use solver::{CfrRun, Evaluation, PostflopSolver, PreciseSolver, Real};
+pub use solver::{Buckets, CfrRun, CompactSolver, Evaluation, PostflopSolver, PreciseSolver};
+pub use storage::{Dense, Real, Scaled, Storage};
