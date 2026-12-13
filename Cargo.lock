@@ -184,6 +184,7 @@ dependencies = [
  "engine-core",
  "game-tree",
  "poker-core",
+ "postflop-solver",
  "preflop-solver",
  "ranges",
  "serde_json",
@@ -323,6 +324,20 @@ dependencies = [
  "engine-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "postflop-solver"
+version = "0.1.0"
+dependencies = [
+ "betting-model",
+ "cards",
+ "cfr",
+ "engine-core",
+ "game-tree",
+ "hand-evaluator",
+ "poker-core",
+ "ranges",
 ]
 
 [[package]]

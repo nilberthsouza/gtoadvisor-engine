@@ -1,0 +1,23 @@
+[package]
+name = "postflop-solver"
+description = "Heads-up postflop solver: vectorised CFR over betting tree and run-outs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+engine-core.workspace = true
+cards = { path = "../cards" }
+cfr = { path = "../cfr" }
+game-tree = { path = "../game-tree" }
+hand-evaluator = { path = "../hand-evaluator" }
+poker-core = { path = "../poker-core" }
+
+[dev-dependencies]
+betting-model = { path = "../betting-model" }
+ranges = { path = "../ranges" }
+
+[lints]
+workspace = true
