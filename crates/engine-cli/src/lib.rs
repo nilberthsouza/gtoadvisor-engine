@@ -1,6 +1,7 @@
 //! Request handling, separated from I/O so it can be tested in-process.
 
 mod postflop;
+mod postflop_solve;
 mod solve;
 
 pub use postflop::preset;
@@ -31,7 +32,9 @@ fn capabilities() -> Message {
         variants: vec!["NLHE".to_owned()],
         max_players: 2,
         rng_algorithm: RNG_ALGORITHM.to_owned(),
-        streets: vec!["preflop".to_owned()],
+        streets: ["preflop", "flop", "turn", "river"]
+            .map(str::to_owned)
+            .to_vec(),
         algorithms: vec!["cfr".to_owned(), "cfr_plus".to_owned(), "dcfr".to_owned()],
     })
 }
@@ -62,7 +65,12 @@ mod tests {
         assert!(caps.operations.contains(&Operation::Solve));
         assert_eq!(
             (caps.max_players, caps.streets.clone()),
-            (2, vec!["preflop".to_owned()])
+            (
+                2,
+                ["preflop", "flop", "turn", "river"]
+                    .map(str::to_owned)
+                    .to_vec()
+            )
         );
     }
 

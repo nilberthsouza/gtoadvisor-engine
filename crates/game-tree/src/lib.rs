@@ -22,6 +22,6 @@ pub use postflop::{
     build_postflop_tree, PostflopConfig, PostflopDecision, PostflopKind, PostflopNode,
     PostflopTerminal, PostflopTree, Seat, Side, Step, StreetBetting,
 };
-pub use runout::{Coverage, Deal, Deals, Isomorphism};
+pub use runout::{rename, Coverage, Deal, Deals, Isomorphism};
 pub use spot::{showdown_winner, SpotRanges};
 pub use tree::{DecisionNode, GameTree, Node, NodeId, TerminalKind, TerminalNode};

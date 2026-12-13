@@ -11,7 +11,8 @@
 | betting-model | configurable legal actions, sizing, rake (see BETTING_MODEL.md) | poker-core |
 | game-tree | preflop and postflop trees, leaf accounting, run-outs, spot ranges, size estimate, presets | betting-model, ranges, hand-evaluator |
 | cfr | game-agnostic regret minimisation | - |
-| preflop-solver / postflop-solver | game + cfr | game-tree, cfr, equity |
+| preflop-solver | class matchups, equity matrix, vectorised CFR | game-tree, cfr, hand-evaluator |
+| postflop-solver | CFR over betting tree and run-outs, best response, node extraction | game-tree, cfr, hand-evaluator |
 | persistence | jobs, checkpoints, results | api-contract |
 | api-contract | request/response types and validation | - |
 | engine-cli | transport | all above |

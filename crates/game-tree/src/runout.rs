@@ -48,7 +48,8 @@ pub struct Isomorphism {
     permutations: Vec<[u8; 4]>,
 }
 
-fn rename(card: Card, permutation: [u8; 4]) -> Card {
+/// `card` with its suit renamed.
+pub fn rename(card: Card, permutation: [u8; 4]) -> Card {
     let suit = Suit::from_value(permutation[usize::from(card.suit().value())]);
     Card::new(card.rank(), suit.unwrap_or(card.suit()))
 }
@@ -105,6 +106,19 @@ impl Isomorphism {
                     && board[3..].iter().all(|&c| rename(c, p) == c)
             })
             .collect())
+    }
+
+    /// Every card that `card` stands for after `board`, each with a suit renaming (old suit to
+    /// new, by suit value) that takes `card` to it.
+    pub fn members(&self, board: &[Card], card: Card) -> Result<Vec<(Card, [u8; 4])>> {
+        let mut out: Vec<(Card, [u8; 4])> = Vec::new();
+        for p in self.keeping_board(board)? {
+            let image = rename(card, p);
+            if !out.iter().any(|m| m.0 == image) {
+                out.push((image, p));
+            }
+        }
+        Ok(out)
     }
 
     /// The cards to deal after `board`.

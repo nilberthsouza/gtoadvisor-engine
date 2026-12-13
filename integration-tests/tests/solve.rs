@@ -212,10 +212,6 @@ fn unsupported_configurations_are_refused_with_the_right_code() {
             }),
         ),
         ("three players", with(|r| r["game"]["players"] = json!(3))),
-        (
-            "flop",
-            with(|r| r["configuration"]["street"] = json!("flop")),
-        ),
         ("mtt", with(|r| r["game"]["format"] = json!("mtt"))),
         (
             "realisation",
@@ -339,7 +335,7 @@ fn capabilities_describe_what_can_be_solved() {
         .contains(&json!("solve")));
     assert_eq!(
         (caps["max_players"].as_u64(), &caps["streets"]),
-        (Some(2), &json!(["preflop"]))
+        (Some(2), &json!(["preflop", "flop", "turn", "river"]))
     );
     assert_eq!(caps["algorithms"], json!(["cfr", "cfr_plus", "dcfr"]));
 }

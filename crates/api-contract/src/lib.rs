@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use postflop::{
-    parse_postflop, PostflopBetting, PostflopConfiguration, PostflopGame, PostflopRake,
-    PostflopRanges, PostflopStreet,
+    parse_postflop, BatchSpec, BoardSet, NodeRequest, PostflopBetting, PostflopConfiguration,
+    PostflopGame, PostflopRake, PostflopRanges, PostflopStreet, Sweep,
 };
 pub use solve::{
     parse_solve, BettingSpec, GameSpec, LeafModelSpec, RakeSpec, SizeSpec, SolveConfiguration,
@@ -195,12 +195,18 @@ pub enum JobStatus {
 }
 
 /// Progress of a running job.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Progress {
     /// Iterations finished.
     pub iterations_done: u64,
     /// Iterations requested.
     pub iterations_total: u64,
+    /// Exploitability measured at this point, as a percentage of the pot (postflop).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exploitability_percent_pot: Option<f64>,
+    /// The same in bb.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exploitability_bb: Option<f64>,
 }
 
 /// Whether a result met its convergence target. Independent of the job status.
@@ -252,6 +258,9 @@ pub struct Metadata {
     /// Expected payoff of each player in bb under the solved strategies, in tree order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub values_bb: Option<Vec<f64>>,
+    /// What the result covers: run-outs solved and nodes listed (postflop).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<Value>,
 }
 
 /// A message from the engine. Serialised as one JSON line.
@@ -292,6 +301,9 @@ pub struct Message {
     /// Present for `estimate`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub estimate: Option<Value>,
+    /// Which item of a batch the message is about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item: Option<Value>,
 }
 
 impl Message {
@@ -310,6 +322,7 @@ impl Message {
             strategies: None,
             warnings: None,
             estimate: None,
+            item: None,
         }
     }
 
@@ -363,6 +376,8 @@ impl Message {
             progress: Some(Progress {
                 iterations_done: done,
                 iterations_total: total,
+                exploitability_percent_pot: None,
+                exploitability_bb: None,
             }),
             ..Message::new(MessageKind::Progress)
         }
