@@ -9,7 +9,7 @@
 | ranges | weighted combos, text syntax, card removal | cards |
 | equity | exact and Monte Carlo equity (see RANGES_AND_EQUITY.md) | hand-evaluator, ranges |
 | betting-model | configurable legal actions, sizing, rake (see BETTING_MODEL.md) | poker-core |
-| game-tree | tree construction and leaf chip accounting (preflop in M04, postflop in M06) | betting-model |
+| game-tree | preflop and postflop trees, leaf accounting, run-outs, spot ranges, size estimate, presets | betting-model, ranges, hand-evaluator |
 | cfr | game-agnostic regret minimisation | - |
 | preflop-solver / postflop-solver | game + cfr | game-tree, cfr, equity |
 | persistence | jobs, checkpoints, results | api-contract |

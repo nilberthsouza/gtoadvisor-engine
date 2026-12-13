@@ -116,9 +116,50 @@ raked. `payoffs(winner)` gives net chips relative to the start of the spot: the 
 less rake, a tie halves it, everyone loses their own contribution. The starting pot is there to be
 won, so the two payoffs add up to the starting pot less rake.
 
+## Size rules per street
+
+`StreetBetting` adds two rules applied after the donk rule:
+
+- `all_in_below_spr`: when the player's stack is at most this many pots and a bet or raise is
+  offered, all-in is offered too.
+- `merge_tolerance`: going from the largest size down, a size within this fraction of the next
+  larger one is dropped, so all-in survives.
+
+## Board, run-outs and ranges
+
+- `cards::texture` classifies the flop suits (rainbow, two-tone, monotone) and whether the board
+  is paired.
+- `Isomorphism` finds the suit renamings that leave both ranges, the flop (as a set) and every
+  later card unchanged. `deals(board, coverage)` lists the turn or river cards with the number of
+  cards each stands for. `Coverage::Sampled` draws a seeded subset and reports how many cards it
+  covers.
+- `SpotRanges` holds OOP and IP weights with the board removed, updates them as cards come and
+  gives the weight of compatible hand pairs. A range with no combo left is refused.
+- `Range::from_class_weights` turns a preflop strategy into a starting range.
+- `showdown_winner` compares two hands with `hand-evaluator`.
+
+## Size estimate
+
+`estimate::estimate(&tree, &ranges)` counts boards per street, information sets and the bytes of
+two `f64` per action, combo and board, with and without collapsing equivalent cards. It is an
+upper bound: combos blocked by a later card are still counted. `check_budget` refuses with
+`INSUFFICIENT_MEMORY`.
+
+## Presets (version 1)
+
+| Name | Meaning |
+|---|---|
+| `srp/v1`, `3bet/v1`, `4bet/v1` | button against big blind, raises to 2.5, 8 or 22 bb, small blind folded |
+| `sizing/small/v1` | bet 33%, raise 2.5x |
+| `sizing/standard/v1` | bet 33% or 75%, raise 3x |
+| `sizing/large/v1` | bet 75% or 125%, raise 3.5x |
+| `sizing/geometric/v1` | one pot fraction per street that is all-in on the river |
+
+All profiles use at most 3 raises per street, all-in from 67% of the stack and a 10% merge
+tolerance. Stack depths offered: 40, 100 and 200 bb. A preset only expands into explicit values.
+
 ## Known limits
 
-- The postflop tree is heads-up only and has no suit isomorphism, run-out sampling, size merging
-  tolerance, configuration hash or memory estimate yet (issues 22-30).
+- The postflop tree is heads-up only and is not solved yet (milestone 7).
 - The preflop tree ends at the flop; leaf values against ranges come with the solver (M05).
 - Multiway trees grow quickly; use `max_nodes` and fewer sizes.

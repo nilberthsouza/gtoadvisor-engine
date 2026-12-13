@@ -12,7 +12,8 @@ A later local service may replace the CLI without changing the payloads.
 its `job_id`; the others address a job by id, so a client can reconnect after restarting.
 
 ## Messages
-`accepted`, `progress`, `result` (status `completed` or `partial`), `status`, `error`.
+`accepted`, `progress`, `result` (status `completed` or `partial`), `status`, `error`,
+`estimate` (postflop dry run).
 
 ## Units and rules
 - Money values are big blinds. `effective_stack` and `pot` are at the start of `street`.
@@ -53,6 +54,29 @@ No field has a default; a missing one is `INVALID_REQUEST`.
   from the root: `fold`, `check`, `call`, `bet:<bb>`, `raise:<bb>`), `actions` and `frequencies`
   (hand class to probabilities, in the order of `actions`, only for classes in the player's range).
 - `status`, `pause`, `resume`, `cancel` are not implemented yet (`UNSUPPORTED_CONFIGURATION`).
+
+## Postflop dry run (M06)
+A `solve` request whose `configuration` has `dry_run` examines a heads-up postflop spot without
+solving it and answers with one `estimate` message. Example:
+`contract/examples/solve.postflop.dry_run.request.json`. No job is created.
+
+- `game`: `variant` `NLHE`, `format` `cash`, `players` 2, `pot`, `effective_stack` or `spr` (both
+  only if they agree to the chip), `rake` (`percent`, `cap` or `null`).
+- `configuration`: `dry_run` `true`, `street`, `board`, `oop_position`, `ip_position`,
+  `previous_aggressor` (`"oop"`, `"ip"` or `null`), `streets` (one per street to the river: `oop`,
+  `ip`, `allow_donk`, `merge_tolerance`, `all_in_below_spr`), `ranges` (`oop`, `ip`: spec to
+  weight), `max_nodes`, `memory_budget_mb`.
+- Stricter than the rest of the contract: an unknown field in `game` or `configuration` is
+  `INVALID_REQUEST`, and nullable fields must be written.
+- `estimate`: `config_hash`, `canonical`, `effective_stack`, `spr`, `texture`, `nodes`,
+  `decision_nodes`, `coverage` (`full`), `boards` and `boards_without_isomorphism` per street,
+  `information_sets`, `memory_bytes`, `memory_bytes_without_isomorphism`.
+- The hash is FNV-1a of the canonical form. It ignores key order, how ranges and stacks are
+  written, flop card order, size order, `max_nodes` and `memory_budget_mb`.
+- `3+` players is `UNSUPPORTED_CONFIGURATION`; a spot over budget is `INSUFFICIENT_MEMORY`.
+
+Presets: `gtoadvisor-engine preset <small|standard|large|geometric> <srp|3bet|4bet> <depth bb>`
+prints the explicit values of a flop spot; add `variant`, `board`, `ranges` and the limits.
 
 ## Error codes
 `INVALID_REQUEST`, `UNSUPPORTED_SCHEMA_VERSION`, `UNSUPPORTED_CONFIGURATION`, `JOB_NOT_FOUND`,
