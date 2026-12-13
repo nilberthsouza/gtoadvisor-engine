@@ -1,4 +1,5 @@
-//! Typed postflop configuration, as sent in a `solve` request with `"dry_run": true`.
+//! Typed postflop configuration of a `solve` request. With `"dry_run": true` the tree is only
+//! examined.
 //!
 //! Stricter than the preflop types: an unknown field is refused, and a field that may be `null`
 //! must still be written. A configuration is hashed and cached, so nothing in it may be ignored.
@@ -87,6 +88,67 @@ pub struct PostflopStreet {
     pub all_in_below_spr: Option<f64>,
 }
 
+/// One decision node to report.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NodeRequest {
+    /// Steps from the start: `"check"`, `"fold"`, `"call"`, `"bet:6.5"`, `"raise:20"` (total on
+    /// the street, in bb) and `"deal:Ah"`.
+    pub path: Vec<String>,
+    /// Also report the value of each action.
+    #[serde(default)]
+    pub ev: bool,
+}
+
+/// What to vary. Exactly one of the two fields.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BatchSpec {
+    /// Solve the same setup on several boards (`configuration.board` must then be empty).
+    #[serde(default)]
+    pub boards: Option<BoardSet>,
+    /// Vary one parameter on the given board.
+    #[serde(default)]
+    pub sweep: Option<Sweep>,
+}
+
+/// Boards to solve: an explicit `list`, or `count` distinct boards drawn with `seed`, optionally
+/// restricted to a texture.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BoardSet {
+    /// Explicit boards.
+    #[serde(default)]
+    pub list: Option<Vec<Vec<String>>>,
+    /// Number of boards to draw.
+    #[serde(default)]
+    pub count: Option<usize>,
+    /// Seed of the draw.
+    #[serde(default)]
+    pub seed: Option<u64>,
+    /// Suit texture of the flop: `rainbow`, `two_tone` or `monotone`.
+    #[serde(default)]
+    pub suits: Option<String>,
+    /// Whether the flop is paired.
+    #[serde(default)]
+    pub paired: Option<bool>,
+}
+
+/// One parameter and its values. Exactly one of the fields.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sweep {
+    /// Effective stacks in bb.
+    #[serde(default)]
+    pub effective_stack: Option<Vec<f64>>,
+    /// Rake percentages.
+    #[serde(default)]
+    pub rake_percent: Option<Vec<f64>>,
+    /// Bet size sets: each entry replaces `configuration.streets`.
+    #[serde(default)]
+    pub streets: Option<Vec<Vec<PostflopStreet>>>,
+}
+
 /// Starting ranges as `spec -> weight`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -101,8 +163,30 @@ pub struct PostflopRanges {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PostflopConfiguration {
-    /// Must be `true`: only the tree is examined, solving is a later milestone.
+    /// Only examine the tree: validate, hash and size it.
+    #[serde(default)]
     pub dry_run: bool,
+    /// Most iterations to run; required to solve.
+    #[serde(default)]
+    pub iterations: Option<u64>,
+    /// Iterations between measurements; a tenth of `iterations` when absent.
+    #[serde(default)]
+    pub batch_size: Option<u64>,
+    /// Stop, and report `converged`, at this exploitability as a percentage of the pot.
+    #[serde(default)]
+    pub target_exploitability_percent_pot: Option<f64>,
+    /// Required to solve; recorded in the result (the solver itself draws nothing).
+    #[serde(default)]
+    pub seed: Option<u64>,
+    /// `cfr`, `cfr_plus` or `dcfr`; `dcfr` when absent.
+    #[serde(default)]
+    pub algorithm: Option<String>,
+    /// Decision nodes to report; every decision of the starting street when absent.
+    #[serde(default)]
+    pub nodes: Option<Vec<NodeRequest>>,
+    /// Solve a set of boards or a sweep of one parameter instead of one spot.
+    #[serde(default)]
+    pub batch: Option<BatchSpec>,
     /// `flop`, `turn` or `river`.
     pub street: String,
     /// Board cards.
@@ -133,7 +217,7 @@ fn parse<T: serde::de::DeserializeOwned>(
         .map_err(|e| EngineError::invalid_request(format!("invalid {what}: {e}")))
 }
 
-/// Type the `game` and `configuration` of a postflop dry run.
+/// Type the `game` and `configuration` of a postflop request.
 pub fn parse_postflop(request: &Request) -> Result<(PostflopGame, PostflopConfiguration)> {
     Ok((
         parse(request.game.as_ref(), "game")?,

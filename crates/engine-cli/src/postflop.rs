@@ -1,5 +1,5 @@
-//! Postflop dry run: validate a spot, give it a canonical form and a hash, and say how big it is.
-//! Also expands presets into explicit configurations.
+//! The `solve` operation for heads-up postflop requests: a dry run (validate, hash and size a
+//! spot), a solve, or a batch of solves. Also expands presets into explicit configurations.
 
 use crate::solve::{fingerprint, model_size};
 use api_contract::{
@@ -70,13 +70,10 @@ fn stack(game: &PostflopGame, pot: u64) -> Result<u64> {
     }
 }
 
-fn spot(
+pub(crate) fn spot(
     game: &PostflopGame,
     config: &PostflopConfiguration,
 ) -> Result<(PostflopConfig, SpotRanges)> {
-    if !config.dry_run {
-        return Err(unsupported("postflop solving is milestone 7; use dry_run"));
-    }
     if game.variant != "NLHE" || game.format != "cash" {
         return Err(unsupported("only NLHE cash is supported"));
     }
@@ -177,7 +174,7 @@ fn canonical_betting(config: &BettingConfig) -> Value {
 }
 
 /// One form for every way of writing the same spot. Object keys are sorted by `serde_json`.
-fn canonical(config: &PostflopConfig, ranges: &SpotRanges) -> Value {
+pub(crate) fn canonical(config: &PostflopConfig, ranges: &SpotRanges) -> Value {
     let mut flop: Vec<Card> = config.board.iter().copied().take(3).collect();
     flop.sort_unstable();
     let board: Vec<String> = flop
@@ -214,10 +211,25 @@ fn canonical(config: &PostflopConfig, ranges: &SpotRanges) -> Value {
     })
 }
 
-/// Answer a postflop dry run.
-pub(crate) fn dry_run(request: &Request) -> Result<Vec<Message>> {
+/// Answer a postflop request.
+pub(crate) fn handle(request: &Request, raw: &str) -> Result<Vec<Message>> {
     let (game, configuration) = parse_postflop(request)?;
-    let (config, ranges) = spot(&game, &configuration)?;
+    if configuration.dry_run {
+        dry_run(&game, &configuration)
+    } else if configuration.batch.is_some() {
+        crate::postflop_solve::batch(&game, &configuration, raw)
+    } else {
+        crate::postflop_solve::single(&game, &configuration, raw)
+    }
+}
+
+fn dry_run(game: &PostflopGame, configuration: &PostflopConfiguration) -> Result<Vec<Message>> {
+    if configuration.batch.is_some() {
+        return Err(unsupported(
+            "a dry run sizes one spot; drop configuration.batch",
+        ));
+    }
+    let (config, ranges) = spot(game, configuration)?;
     let tree = build_postflop_tree(&config)?;
     let size = estimate::estimate(&tree, &ranges)?;
     size.check_budget(configuration.memory_budget_mb.saturating_mul(1 << 20))?;

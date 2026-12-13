@@ -53,6 +53,12 @@
         "iterations_total": {
           "type": "integer",
           "minimum": 1
+        },
+        "exploitability_percent_pot": {
+          "type": "number"
+        },
+        "exploitability_bb": {
+          "type": "number"
         }
       }
     },
@@ -122,11 +128,67 @@
           "items": {
             "type": "number"
           }
+        },
+        "coverage": {
+          "type": "object"
         }
       }
     },
     "strategies": {
-      "type": "array"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "player",
+          "path",
+          "actions",
+          "frequencies"
+        ],
+        "properties": {
+          "node": {
+            "type": "integer"
+          },
+          "player": {
+            "type": "string"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "board": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "frequencies": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "ev_bb": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
     },
     "estimate": {
       "type": "object"
@@ -158,6 +220,33 @@
         "message": {
           "type": "string"
         }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "index",
+        "total"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "board": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parameter": {
+          "type": "string"
+        },
+        "value": {}
       }
     }
   },

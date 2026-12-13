@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "operation": "solve",
+  "game": {
+    "variant": "NLHE",
+    "format": "cash",
+    "players": 2,
+    "pot": 10,
+    "effective_stack": 50,
+    "rake": {
+      "percent": 0,
+      "cap": null
+    }
+  },
+  "configuration": {
+    "street": "river",
+    "board": [
+      "As",
+      "7d",
+      "2c",
+      "9h",
+      "3s"
+    ],
+    "oop_position": "BB",
+    "ip_position": "BTN",
+    "previous_aggressor": null,
+    "streets": [
+      {
+        "oop": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.75
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "ip": {
+          "sizes": [
+            [
+              {
+                "pot_fraction": 0.75
+              }
+            ],
+            [
+              {
+                "multiple": 3
+              }
+            ]
+          ],
+          "max_aggressions": 2,
+          "always_all_in": false,
+          "all_in_stack_fraction": 0.67
+        },
+        "allow_donk": true,
+        "merge_tolerance": 0.1,
+        "all_in_below_spr": 1.5
+      }
+    ],
+    "ranges": {
+      "oop": {
+        "AQs": 1,
+        "KK": 1,
+        "QQ": 1,
+        "T9s": 1,
+        "54s": 1
+      },
+      "ip": {
+        "AK": 1,
+        "JJ": 1,
+        "A9s": 1,
+        "76s": 1
+      }
+    },
+    "max_nodes": 10000,
+    "memory_budget_mb": 200,
+    "iterations": 500,
+    "batch_size": 100,
+    "seed": 1,
+    "target_exploitability_percent_pot": 0.3,
+    "nodes": [
+      {
+        "path": []
+      },
+      {
+        "path": [
+          "check"
+        ],
+        "ev": true
+      },
+      {
+        "path": [
+          "bet:7.5"
+        ],
+        "ev": true
+      }
+    ]
+  }
+}

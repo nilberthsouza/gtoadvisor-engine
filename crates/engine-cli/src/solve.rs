@@ -140,9 +140,7 @@ fn plan(game: &GameSpec, config: &SolveConfiguration) -> Result<Plan> {
         ));
     }
     if config.street != "preflop" {
-        return Err(unsupported(
-            "only preflop can be solved; postflop solving is milestone 7",
-        ));
+        return Err(unsupported(format!("unknown street {:?}", config.street)));
     }
     if !config.board.is_empty() {
         return Err(invalid("a preflop solve has no board"));
@@ -291,13 +289,12 @@ fn has_flop_leaf(tree: &GameTree) -> bool {
 
 /// Run a `solve` request. `raw` is the request text, used to derive the job and solution ids.
 pub fn solve(request: &Request, raw: &str) -> Result<Vec<Message>> {
-    if request
-        .configuration
-        .as_ref()
-        .and_then(|c| c.get("dry_run"))
-        .is_some()
-    {
-        return crate::postflop::dry_run(request);
+    let configuration = request.configuration.as_ref();
+    let street = configuration.and_then(|c| c.get("street"));
+    let postflop = configuration.is_some_and(|c| c.get("dry_run").is_some())
+        || street.is_some_and(|s| ["flop", "turn", "river"].iter().any(|name| s == name));
+    if postflop {
+        return crate::postflop::handle(request, raw);
     }
     let started = Instant::now();
     let (game, config) = parse_solve(request)?;
@@ -372,6 +369,7 @@ pub fn solve(request: &Request, raw: &str) -> Result<Vec<Message>> {
                 .map(|v| v / CHIPS_PER_BB as f64)
                 .collect(),
         ),
+        coverage: None,
     };
     let strategies = strategies(&plan.tree, &solver.average_strategy(), &plan.weights);
     messages.push(Message::result(

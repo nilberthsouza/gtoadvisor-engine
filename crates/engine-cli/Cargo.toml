@@ -26,6 +26,7 @@ betting-model = { path = "../betting-model" }
 game-tree = { path = "../game-tree" }
 cfr = { path = "../cfr" }
 preflop-solver = { path = "../preflop-solver" }
+postflop-solver = { path = "../postflop-solver" }
 
 [lints]
 workspace = true
