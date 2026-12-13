@@ -120,6 +120,5 @@ won, so the two payoffs add up to the starting pot less rake.
 
 - The postflop tree is heads-up only and has no suit isomorphism, run-out sampling, size merging
   tolerance, configuration hash or memory estimate yet (issues 22-30).
-- The preflop tree still rakes the uncalled part of a bet on fold leaves (issue 72).
 - The preflop tree ends at the flop; leaf values against ranges come with the solver (M05).
 - Multiway trees grow quickly; use `max_nodes` and fewer sizes.

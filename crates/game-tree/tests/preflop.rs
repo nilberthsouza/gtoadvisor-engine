@@ -99,7 +99,7 @@ fn three_handed_jam_or_fold_has_thirteen_nodes() {
     // Everyone folds to the big blind.
     let walk = leaf(&tree, &[Fold, Fold]);
     assert_eq!(walk.kind, TerminalKind::Fold { winner: 2 });
-    assert_eq!(walk.contributions, vec![0, 500, 1000]);
+    assert_eq!(walk.contributions, vec![0, 500, 500]);
     assert_eq!(walk.live, vec![false, false, true]);
     // Button jams, small blind and big blind both call: three players all in.
     let all = leaf(&tree, &[Raise(2000), Call, Call]);
@@ -124,9 +124,9 @@ fn fold_payoffs_conserve_chips_except_rake() {
     };
     let tree = build_preflop_tree(&cfg).unwrap();
     let t = leaf(&tree, &[Fold, Fold]);
-    assert_eq!(t.rake, 75); // 5% of 1500
+    assert_eq!(t.rake, 50); // 5% of 1000: half the big blind was not called
     let payoffs = t.fold_payoffs().unwrap();
-    assert_eq!(payoffs.iter().sum::<i64>(), -75);
+    assert_eq!(payoffs.iter().sum::<i64>(), -50);
 
     // No flop, no drop: preflop folds pay no rake, but an all-in showdown does.
     cfg.rake = RakeConfig {
@@ -218,13 +218,18 @@ fn replay(
         Node::Terminal(t) => {
             *leaves += 1;
             assert_ne!(state.phase(), Phase::Betting);
-            assert_eq!(t.pot, state.pot());
-            let spent: Vec<u64> = cfg
+            let mut spent: Vec<u64> = cfg
                 .stacks
                 .iter()
                 .zip(state.players())
                 .map(|(&s, p)| s - p.stack)
                 .collect();
+            if let Phase::Complete(winner) = state.phase() {
+                let mut others = spent.clone();
+                others.remove(winner);
+                spent[winner] = spent[winner].min(others.into_iter().max().unwrap_or(0));
+            }
+            assert_eq!(t.pot, spent.iter().sum::<u64>());
             assert_eq!(t.contributions, spent);
             state.check_invariants().unwrap();
         }
@@ -265,7 +270,7 @@ fn antes_are_in_the_pot_and_the_contributions() {
     let folded = leaf(&tree, &[Fold]);
     assert_eq!(
         (folded.pot, folded.contributions.clone()),
-        (1700, vec![600, 1100])
+        (1200, vec![600, 600])
     );
     assert_eq!(folded.fold_payoffs().unwrap(), vec![-600, 600]);
 }
