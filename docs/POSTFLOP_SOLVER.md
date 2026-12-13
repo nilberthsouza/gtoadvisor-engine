@@ -35,7 +35,7 @@ afterwards. A combo that meets no opposing hand is left out.
 
 ## Verification
 - River with a known solution (polarised bettor against a bluff-catcher): bluff and call
-  frequencies and values at two bet sizes (`tests/analytic.rs`).
+  frequencies and values at two bet sizes, and the AKQ game (`tests/analytic.rs`).
 - The same spots written as a `cfr::Game` that deals hands and cards one by one, without
   isomorphism or sweep: each player's value and best response match, including with rake
   (`tests/independent.rs`).

@@ -10,7 +10,7 @@ mod common;
 
 use cfr::Variant;
 use common::{config, solver};
-use game_tree::Step;
+use game_tree::{Side, Step};
 use poker_core::Action;
 use postflop_solver::{NodeStrategy, PostflopSolver};
 
@@ -99,4 +99,43 @@ fn action_values_show_the_indifference() {
         assert!(values[call].abs() < 300.0, "{combo} {values:?}");
     }
     assert!(s.strategy_at(&facing, false).unwrap().ev.is_none());
+}
+
+/// The AKQ game: each player holds one of three hands, never the same one, and OOP must check.
+/// With a half-pot bet IP bets every ace and a third of the queens and checks kings; OOP calls
+/// every ace, no queen and a third of the kings. IP wins 19/36 of the pot.
+#[test]
+fn akq_game() {
+    let hands = "AsAh,KsKh,QsQh";
+    let mut c = config("2c 3d 7h 8s 9c", 0.5, 100_000);
+    c.previous_aggressor = Some(Side::Ip);
+    c.streets[0].allow_donk = false;
+    let mut s = solver(&c, hands, hands, Variant::dcfr());
+    s.run(3000);
+    let evaluation = s.evaluation();
+    assert!(
+        evaluation.exploitability_pct_of_pot() < 0.2,
+        "{evaluation:?}"
+    );
+    assert!(
+        (evaluation.value[1] - 10_000.0 * 19.0 / 36.0).abs() < 30.0,
+        "{evaluation:?}"
+    );
+
+    let bet = Action::Bet(5000);
+    let checked = [Step::Action(Action::Check)];
+    let ip = s.strategy_at(&checked, false).unwrap();
+    let facing = [checked[0], Step::Action(bet)];
+    let oop = s.strategy_at(&facing, false).unwrap();
+    for (node, rank, action, expected) in [
+        (&ip, 'A', bet, 1.0),
+        (&ip, 'K', bet, 0.0),
+        (&ip, 'Q', bet, 1.0 / 3.0),
+        (&oop, 'A', Action::Call, 1.0),
+        (&oop, 'K', Action::Call, 1.0 / 3.0),
+        (&oop, 'Q', Action::Call, 0.0),
+    ] {
+        let got = frequency(node, rank, action);
+        assert!((got - expected).abs() < 0.03, "{rank} {action:?} {got}");
+    }
 }
