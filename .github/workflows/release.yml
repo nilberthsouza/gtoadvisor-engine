@@ -1,0 +1,73 @@
+# Builds the engine binary. A v* tag also attaches the archives to a draft release.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  # Build only (no release), so a change to this file is tried before it is merged.
+  pull_request:
+    paths: [".github/workflows/release.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            archive: gtoadvisor-engine-windows-x86_64.zip
+          - os: ubuntu-latest
+            archive: gtoadvisor-engine-linux-x86_64.tar.gz
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p engine-cli
+      - name: Smoke test
+        run: echo '{"schema_version":"1.0","operation":"capabilities"}' | ./target/release/gtoadvisor-engine
+      - name: Package
+        run: |
+          mkdir dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "dist/${{ matrix.archive }}" ./target/release/gtoadvisor-engine.exe
+          else
+            tar -czf "dist/${{ matrix.archive }}" -C target/release gtoadvisor-engine
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            [ "$draft" = true ] || { echo "Release $TAG is already published."; exit 1; }
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --draft --verify-tag --title "$TAG" --generate-notes
+          fi

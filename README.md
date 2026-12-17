@@ -36,6 +36,24 @@ Run the CLI (one JSON request on stdin, NDJSON on stdout):
 echo '{"schema_version":"1.0","operation":"capabilities"}' | cargo run -q -p engine-cli
 ```
 
+## Releasing
+
+1. Set the new version in `Cargo.toml` (`[workspace.package]`), update `Cargo.lock` and merge to
+   `main`.
+2. Tag that commit and push the tag:
+
+   ```
+   git tag v<x.y.z>
+   git push origin v<x.y.z>
+   ```
+
+3. The Release workflow builds `gtoadvisor-engine` for Windows and Linux (x86_64) and attaches a
+   `.zip` and a `.tar.gz` to a draft release. Check them, edit the notes and publish the draft on
+   GitHub.
+
+Running the workflow by hand from a branch (Actions > Release > Run workflow) only builds: the
+archives are kept as workflow artifacts and no release is created.
+
 ## Documentation
 
 `docs/`: ARCHITECTURE, MATHEMATICAL_MODEL, RANGES_AND_EQUITY, API_CONTRACT, SIMULATION_ROADMAP,
