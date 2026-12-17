@@ -268,3 +268,10 @@
 - Known limitations: a standard flop preset fits 6 GB only with card buckets; bucketing is by
   strength only; disk paging (issue 76) waits for the M09 checkpoint format; algorithm version 2
   (discounting moved into the pass, results differ from version 1 in the sixth digit)
+
+## [2026-12-17] Release workflow
+- Repository: gtoadvisor-engine
+- Status: COMPLETED (no release tagged or published)
+- Description: a `v*` tag builds gtoadvisor-engine for Windows and Linux x86_64 and attaches the
+  archives to a draft release
+- Files changed: .github/workflows/release.yml, README.md
